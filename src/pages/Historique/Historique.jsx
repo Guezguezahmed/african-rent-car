@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
+import { useCurrency } from '../../context/CurrencyContext'
 import { reservationsService } from '../../services/vehiclesService'
 import Navbar from '../../components/Navbar/Navbar'
 import AdminStrip from '../../components/AdminStrip/AdminStrip'
@@ -9,26 +10,8 @@ import Footer from '../../components/Footer/Footer'
 import './Historique.css'
 
 /* ── Helpers ─────────────────────────────────────────── */
-const fmt = (d) =>
-  d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
-
-const fmtMoney = (n) =>
-  Number(n || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TND'
-
-const STATUS_LABEL = {
-  pending:   'En attente',
-  confirmed: 'Confirmée',
-  completed: 'Terminée',
-  cancelled: 'Annulée',
-}
-
-const FILTERS = [
-  { key: 'all',       label: 'Toutes' },
-  { key: 'pending',   label: 'En attente' },
-  { key: 'confirmed', label: 'Confirmées' },
-  { key: 'completed', label: 'Terminées' },
-  { key: 'cancelled', label: 'Annulées' },
-]
+const fmt = (d, lang = 'fr') =>
+  d ? new Date(d).toLocaleDateString(lang === 'ar' ? 'ar-TN' : 'fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
 
 /* ── KPI card ────────────────────────────────────────── */
 function KpiCard({ icon, value, label, variant }) {
@@ -43,6 +26,8 @@ function KpiCard({ icon, value, label, variant }) {
 
 /* ── Single reservation card ─────────────────────────── */
 function ReservationCard({ r }) {
+  const { t, lang, isRtl } = useLanguage()
+  const { formatPrice } = useCurrency()
   const totalTTC      = Number(r.totalTTC || 0)
   const amountPaid    = Number(r.amountPaid || 0)
   const remaining     = Number(r.remainingBalance || 0)
@@ -50,6 +35,14 @@ function ReservationCard({ r }) {
   const isFullyPaid   = remaining <= 0
   const totalDays     = r.totalDays || 0
   const pricePerDay   = Number(r.pricePerDay || 0)
+
+  const statusLabel = {
+    recu:      t('historique.statusRecu', 'Reçu'),
+    pending:   t('historique.statusPending', 'En attente'),
+    confirmed: t('historique.statusConfirmed', 'Confirmée'),
+    completed: t('historique.statusCompleted', 'Terminée'),
+    cancelled: t('historique.statusCancelled', 'Annulée'),
+  }
 
   return (
     <div className={`hist-card hist-card--${r.status}`}>
@@ -65,9 +58,11 @@ function ReservationCard({ r }) {
         <div className="hist-card__info">
           <div className="hist-card__car-name">{r.vehicle?.name || 'Véhicule inconnu'}</div>
           
-          {/* Prominent Reservation Code for client pickup verification */}
+          {/* Prominent Reservation Code */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '6px 0 8px 0', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 11, color: '#ffffff', textTransform: 'uppercase', fontWeight: 700 }}>Code Réservation :</span>
+            <span style={{ fontSize: 11, color: '#ffffff', textTransform: 'uppercase', fontWeight: 700 }}>
+              {t('historique.codeResa', 'Code Réservation :')}
+            </span>
             <span style={{
               fontSize: 13,
               fontWeight: 800,
@@ -86,27 +81,73 @@ function ReservationCard({ r }) {
               type="button"
               onClick={() => {
                 navigator.clipboard.writeText(`#TCR-${r._id?.slice(-6).toUpperCase()}`)
-                alert('Code de réservation copié !')
+                alert(t('historique.codeCopied', 'Code de réservation copié !'))
               }}
               style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.2)', color: '#ffffff', borderRadius: 4, padding: '2px 8px', cursor: 'pointer', fontSize: 11, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}
-              title="Copier le code"
+              title={t('historique.copyCode', 'Copier le code')}
             >
-              📋 Copier
+              {t('historique.copyCode', '📋 Copier')}
             </button>
           </div>
 
           <div className="hist-card__dates">
-            <span>{fmt(r.pickupDate)}</span>
+            <span>{fmt(r.pickupDate, lang)}</span>
             <span className="hist-card__dates-sep">→</span>
-            <span>{fmt(r.dropoffDate)}</span>
-            <span style={{ color: 'var(--white-30)', fontSize: 11 }}>({totalDays}j)</span>
+            <span>{fmt(r.dropoffDate, lang)}</span>
+            <span style={{ color: 'var(--white-30)', fontSize: 11 }}>({totalDays}{t('searchResults.day', 'j')})</span>
           </div>
         </div>
 
         <span className={`hist-badge hist-badge--${r.status}`}>
-          {STATUS_LABEL[r.status] || r.status}
+          {statusLabel[r.status] || r.status}
         </span>
       </div>
+
+      {/* Workflow Guidance Banner */}
+      {r.status === 'recu' && (
+        <div style={{
+          background: 'rgba(59, 130, 246, 0.1)',
+          border: '1px solid rgba(59, 130, 246, 0.3)',
+          borderRadius: 8,
+          padding: '12px 14px',
+          margin: '0 16px 14px 16px',
+          fontSize: 12.5,
+          color: '#93c5fd',
+          lineHeight: 1.5
+        }}>
+          {t('historique.recuMsg', '📥 Demande reçue : Votre réservation a bien été enregistrée. Notre équipe vérifie vos informations et vous notifiera dès validation.')}
+        </div>
+      )}
+
+      {r.status === 'pending' && (
+        <div style={{
+          background: 'rgba(212, 160, 23, 0.12)',
+          border: '1px solid rgba(212, 160, 23, 0.4)',
+          borderRadius: 8,
+          padding: '12px 14px',
+          margin: '0 16px 14px 16px',
+          fontSize: 12.5,
+          color: '#fbbf24',
+          lineHeight: 1.5
+        }}>
+          {t('historique.approvedMsg', '⏳ Réservation Approuvée ! Veuillez vous rendre en agence muni(e) de votre code pour verser l\'acompte requis en personne.')}
+        </div>
+      )}
+
+      {r.status === 'confirmed' && (
+        <div style={{
+          background: 'rgba(34, 197, 94, 0.1)',
+          border: '1px solid rgba(34, 197, 94, 0.3)',
+          borderRadius: 8,
+          padding: '12px 14px',
+          margin: '0 16px 14px 16px',
+          fontSize: 12.5,
+          color: '#4ade80',
+          lineHeight: 1.5
+        }}>
+          {t('historique.confirmedMsg', '✅ Réservation Confirmée : Votre véhicule est prêt. Présentez votre code à l\'agence lors du retrait du véhicule.')}
+        </div>
+      )}
 
       {/* Body: billing + payment */}
       <div className="hist-card__body">
@@ -114,28 +155,28 @@ function ReservationCard({ r }) {
         {/* Billing breakdown */}
         <div className="hist-card__billing">
           <div className="hist-billing-row">
-            <span className="hist-billing-row__label">Tarif / jour</span>
-            <span className="hist-billing-row__value">{fmtMoney(pricePerDay)}</span>
+            <span className="hist-billing-row__label">{t('historique.ratePerDay', 'Tarif / jour')}</span>
+            <span className="hist-billing-row__value">{formatPrice(pricePerDay, isRtl)}</span>
           </div>
           <div className="hist-billing-row">
-            <span className="hist-billing-row__label">Durée</span>
-            <span className="hist-billing-row__value">{totalDays} jour{totalDays > 1 ? 's' : ''}</span>
+            <span className="hist-billing-row__label">{t('historique.durationLabel', 'Durée')}</span>
+            <span className="hist-billing-row__value">{totalDays} {t('searchResults.days', 'jours')}</span>
           </div>
           {r.depositAmount > 0 && (
             <div className="hist-billing-row">
-              <span className="hist-billing-row__label">Caution/Dépôt</span>
-              <span className="hist-billing-row__value">{fmtMoney(r.depositAmount)}</span>
+              <span className="hist-billing-row__label">{t('vehicleDetail.requiredDeposit', 'Caution/Dépôt')}</span>
+              <span className="hist-billing-row__value">{formatPrice(r.depositAmount, isRtl)}</span>
             </div>
           )}
           <div className="hist-billing-row hist-billing-row--total">
-            <span className="hist-billing-row__label">Total TTC</span>
-            <span className="hist-billing-row__value">{fmtMoney(totalTTC)}</span>
+            <span className="hist-billing-row__label">{t('historique.totalTTC', 'Total TTC')}</span>
+            <span className="hist-billing-row__value">{formatPrice(totalTTC, isRtl)}</span>
           </div>
         </div>
 
         {/* Payment status */}
         <div className="hist-card__payment">
-          <div className="hist-payment-title">État du paiement</div>
+          <div className="hist-payment-title">{t('historique.paymentState', 'État du paiement')}</div>
 
           {/* Progress bar */}
           <div className="hist-payment-bar">
@@ -146,19 +187,19 @@ function ReservationCard({ r }) {
           </div>
 
           <div className="hist-payment-amounts">
-            <span className="hist-payment-amounts__paid">✓ {fmtMoney(amountPaid)} payé</span>
+            <span className="hist-payment-amounts__paid">✓ {formatPrice(amountPaid, isRtl)} {t('historique.paid', 'payé')}</span>
             {!isFullyPaid && (
-              <span className="hist-payment-amounts__due">! {fmtMoney(remaining)} restant</span>
+              <span className="hist-payment-amounts__due">! {formatPrice(remaining, isRtl)} {t('historique.remaining', 'restant')}</span>
             )}
           </div>
 
           {isFullyPaid ? (
             <span className="hist-balance-pill hist-balance-pill--paid">
-              ✓ Soldé — Aucun montant dû
+              {t('historique.fullyPaid', '✓ Soldé — Aucun montant dû')}
             </span>
           ) : (
             <span className="hist-balance-pill hist-balance-pill--partial">
-              ⚠ Solde impayé : {fmtMoney(remaining)}
+              {t('historique.unpaidBalance', '⚠ Solde impayé :')} {formatPrice(remaining, isRtl)}
             </span>
           )}
 
@@ -182,13 +223,19 @@ function ReservationCard({ r }) {
 ═══════════════════════════════════════════════════════ */
 export default function Historique() {
   const { user, openAuthModal } = useAuth()
-  const { t } = useLanguage()
-  const navigate = useNavigate()
+  const { t, isRtl } = useLanguage()
+  const { formatPrice } = useCurrency()
   const [reservations, setReservations] = useState([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
   const [filter, setFilter] = useState('all')
-  const [cancellingId, setCancellingId] = useState(null)
+
+  const filters = [
+    { key: 'all',       label: t('historique.allFilters', 'Toutes') },
+    { key: 'pending',   label: t('historique.statusPending', 'En attente') },
+    { key: 'confirmed', label: t('historique.statusConfirmed', 'Confirmées') },
+    { key: 'completed', label: t('historique.statusCompleted', 'Terminées') },
+    { key: 'cancelled', label: t('historique.statusCancelled', 'Annulées') },
+  ]
 
   useEffect(() => {
     if (!user) return
@@ -196,28 +243,12 @@ export default function Historique() {
     reservationsService
       .getAll()
       .then(data => setReservations(Array.isArray(data) ? data : []))
-      .catch(err => setError(err.message || 'Erreur lors du chargement de l’historique'))
+      .catch(() => {})
       .finally(() => setLoading(false))
   }, [user])
 
-  const handleCancel = async (id) => {
-    if (!window.confirm('Êtes-vous sûr de vouloir annuler cette réservation ?')) return
-    setCancellingId(id)
-    try {
-      await reservationsService.cancel(id)
-      setReservations(prev =>
-        prev.map(r => (r._id === id ? { ...r, status: 'cancelled' } : r))
-      )
-    } catch (err) {
-      alert(err.response?.data?.message || err.message || 'Erreur lors de l’annulation')
-    } finally {
-      setCancellingId(null)
-    }
-  }
-
   /* ── Computed KPIs ──────────────────────────────────── */
   const active     = reservations.filter(r => ['pending','confirmed'].includes(r.status))
-  const completed  = reservations.filter(r => r.status === 'completed')
   const totalSpent = reservations
     .filter(r => r.status !== 'cancelled')
     .reduce((s, r) => s + Number(r.amountPaid || 0), 0)
@@ -230,7 +261,6 @@ export default function Historique() {
     ? reservations
     : reservations.filter(r => r.status === filter)
 
-  // Sort: most recent first
   const sorted = [...visible].sort(
     (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
   )
@@ -271,13 +301,13 @@ export default function Historique() {
         <div className="hist-hero">
           <div className="hist-hero__inner">
             <div>
-              <h1 className="hist-hero__title">Mon Historique</h1>
+              <h1 className="hist-hero__title">{t('historique.title', 'Mon Historique')}</h1>
               <p className="hist-hero__sub">
-                Bonjour <strong>{user.firstName} {user.lastName}</strong> — voici toutes vos locations
+                {t('historique.welcomeSub', 'Bonjour')} <strong>{user.firstName} {user.lastName}</strong> — {t('historique.welcomeText', 'voici toutes vos locations')}
               </p>
             </div>
             <Link to="/voitures" className="hist-empty__cta" style={{ fontSize: 13, padding: '10px 20px' }}>
-              🚗 Louer une voiture
+              {t('historique.rentCarBtn', '🚗 Louer une voiture')}
             </Link>
           </div>
         </div>
@@ -288,25 +318,25 @@ export default function Historique() {
             <KpiCard
               icon="📋"
               value={reservations.length}
-              label="Réservations totales"
+              label={t('historique.totalReservations', 'Réservations totales')}
               variant="gold"
             />
             <KpiCard
               icon="🚗"
               value={active.length}
-              label="En cours / actives"
+              label={t('historique.activeReservations', 'En cours / actives')}
               variant="blue"
             />
             <KpiCard
               icon="💰"
-              value={fmtMoney(totalSpent)}
-              label="Total dépensé"
+              value={formatPrice(totalSpent, isRtl)}
+              label={t('historique.totalSpent', 'Total dépensé')}
               variant="green"
             />
             <KpiCard
               icon="⚠"
-              value={totalDue > 0 ? fmtMoney(totalDue) : '—'}
-              label={totalDue > 0 ? 'Solde restant dû' : 'Tout est soldé'}
+              value={totalDue > 0 ? formatPrice(totalDue, isRtl) : '—'}
+              label={totalDue > 0 ? t('historique.balanceDue', 'Solde restant dû') : t('historique.allSettled', 'Tout est soldé')}
               variant={totalDue > 0 ? 'red' : 'green'}
             />
           </div>
@@ -315,7 +345,7 @@ export default function Historique() {
         {/* ── Filter pills ─────────────────────────────── */}
         {!loading && reservations.length > 0 && (
           <div className="hist-filters">
-            {FILTERS.map(f => (
+            {filters.map(f => (
               <button
                 key={f.key}
                 className={`hist-filter-btn ${filter === f.key ? 'hist-filter-btn--active' : ''}`}
@@ -325,7 +355,7 @@ export default function Historique() {
               </button>
             ))}
             <span className="hist-filters__count">
-              {sorted.length} résultat{sorted.length !== 1 ? 's' : ''}
+              {sorted.length} {t('historique.resultsCount', 'résultat')}
             </span>
           </div>
         )}
@@ -341,12 +371,12 @@ export default function Historique() {
         {!loading && reservations.length === 0 && (
           <div className="hist-empty">
             <div className="hist-empty__icon">🗂️</div>
-            <h2 className="hist-empty__title">Aucune réservation</h2>
+            <h2 className="hist-empty__title">{t('historique.noReservations', 'Aucune réservation')}</h2>
             <p className="hist-empty__text">
-              Vous n'avez pas encore effectué de réservation. Parcourez notre flotte et planifiez votre prochaine aventure !
+              {t('historique.noResText', 'Vous n\'avez pas encore effectué de réservation. Parcourez notre flotte et planifiez votre prochaine aventure !')}
             </p>
             <Link to="/voitures" className="hist-empty__cta">
-              🚗 Voir nos voitures
+              {t('guide.ctaBtn', '🚗 Voir nos voitures')}
             </Link>
           </div>
         )}
@@ -355,15 +385,15 @@ export default function Historique() {
         {!loading && reservations.length > 0 && sorted.length === 0 && (
           <div className="hist-empty" style={{ marginTop: 40 }}>
             <div className="hist-empty__icon">🔍</div>
-            <h2 className="hist-empty__title">Aucun résultat</h2>
+            <h2 className="hist-empty__title">{t('searchResults.noCarsFound', 'Aucun résultat')}</h2>
             <p className="hist-empty__text">
-              Aucune réservation avec ce statut.
+              {t('searchResults.modifySearch', 'Aucune réservation avec ce statut.')}
             </p>
             <button
               className="hist-empty__cta"
               onClick={() => setFilter('all')}
             >
-              Voir toutes
+              {t('historique.allFilters', 'Voir toutes')}
             </button>
           </div>
         )}

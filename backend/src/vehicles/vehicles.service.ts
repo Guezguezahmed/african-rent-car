@@ -73,7 +73,7 @@ export class VehiclesService {
 
       const bookedDocs = await this.reservationModel
         .find({
-          status: { $in: [ReservationStatus.PENDING, ReservationStatus.CONFIRMED] },
+          status: { $in: [ReservationStatus.CONFIRMED] },
           pickupDate:  { $lt: dropoff },
           dropoffDate: { $gt: pickup },
         })
@@ -177,7 +177,8 @@ export class VehiclesService {
     const now = new Date();
     const activeRes = await this.reservationModel.findOne({
       vehicle:    vehicleId,
-      status:     { $nin: [ReservationStatus.CANCELLED, ReservationStatus.COMPLETED] },
+      // Only CONFIRMED reservations lock the vehicle as RESERVE
+      status:     { $in: [ReservationStatus.CONFIRMED] },
       dropoffDate:{ $gte: now },   // reservation hasn't ended yet
     }).exec();
 

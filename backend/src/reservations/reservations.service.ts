@@ -1,6 +1,4 @@
-import {
-  Injectable, NotFoundException, BadRequestException, ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import {
@@ -11,6 +9,7 @@ import { VehicleStatus } from '../vehicles/schemas/vehicle.schema';
 import { CreateReservationDto } from './dto/create-reservation.dto';
 import { UpdateReservationStatusDto } from './dto/update-reservation.dto';
 import { HoldsService } from '../holds/holds.service';
+import { MailService } from '../mail/mail.service';
 
 const TVA_RATE = 0.19;
 
@@ -21,6 +20,7 @@ export class ReservationsService {
     private readonly reservationModel: Model<ReservationDocument>,
     private readonly vehiclesService: VehiclesService,
     private readonly holdsService: HoldsService,
+    private readonly mailService: MailService,
   ) {}
 
   // ── Create ───────────────────────────────────────────────────────────────
@@ -35,10 +35,10 @@ export class ReservationsService {
     const dropoff = new Date(dto.dropoffDate);
     if (dropoff <= pickup) throw new BadRequestException('Drop-off date must be after pick-up date');
 
-    // Conflict check against confirmed/pending reservations
+    // Conflict check — only CONFIRMED reservations actually lock the car
     const conflict = await this.reservationModel.findOne({
       vehicle: new Types.ObjectId(dto.vehicleId),
-      status: { $in: [ReservationStatus.PENDING, ReservationStatus.CONFIRMED] },
+      status: { $in: [ReservationStatus.CONFIRMED] },
       $or: [{ pickupDate: { $lt: dropoff }, dropoffDate: { $gt: pickup } }],
     });
     if (conflict) throw new BadRequestException('Vehicle is already reserved for those dates');
@@ -52,10 +52,14 @@ export class ReservationsService {
     const subtotalHT = parseFloat(((vehicle.pricePerDay * totalDays) / (1 + TVA_RATE)).toFixed(2));
     const tva        = parseFloat((subtotalHT * TVA_RATE).toFixed(2));
     const totalTTC   = parseFloat((vehicle.pricePerDay * totalDays).toFixed(2));
-    const amountPaid = this.calcAmountPaid(dto.paymentOption, totalTTC);
-    const remaining  = parseFloat((totalTTC - amountPaid).toFixed(2));
 
-    const paymentStatus = remaining === 0 ? PaymentStatus.PAID : PaymentStatus.PARTIAL;
+    // NEW LOGIC: At creation, 0 TND is paid. Status starts at RECU.
+    const amountPaid = 0;
+    const remaining  = totalTTC;
+    const paymentStatus = PaymentStatus.PENDING;
+
+    const reqPct = dto.paymentOption === 'moitie' ? 50 : dto.paymentOption === 'total' ? 100 : 10;
+    const reqAmt = parseFloat((totalTTC * (reqPct / 100)).toFixed(2));
 
     const reservation = await this.reservationModel.create({
       vehicle:          new Types.ObjectId(dto.vehicleId),
@@ -75,15 +79,16 @@ export class ReservationsService {
       amountPaid,
       remainingBalance: remaining,
       paymentStatus,
-      options:          dto.options || [],
-      notes:            dto.notes,
+      status:           ReservationStatus.RECU,
+      requiredDepositPercentage: reqPct,
+      requiredDepositAmount:     reqAmt,
+      options:           dto.options || [],
+      notes:             dto.notes,
+      acceptAlternative: dto.acceptAlternative ?? true,
     });
 
     // Release hold if provided
     if (dto.holdId) await this.holdsService.release(dto.holdId);
-
-    // Mark vehicle reserved — then let sync confirm it
-    await this.vehiclesService.syncVehicleStatus(dto.vehicleId);
 
     return reservation.populate(['vehicle', 'user']);
   }
@@ -94,7 +99,7 @@ export class ReservationsService {
     return this.reservationModel
       .find(filter)
       .populate('vehicle', 'name brand category images pricePerDay plate year')
-      .populate('user', 'firstName lastName email phone')
+      .populate('user', '-password')
       .sort({ createdAt: -1 })
       .exec();
   }
@@ -109,6 +114,9 @@ export class ReservationsService {
 
   // ── Update status ─────────────────────────────────────────────────────────
   async updateStatus(id: string, dto: UpdateReservationStatusDto) {
+    const existing = await this.reservationModel.findById(id).populate('user').populate('vehicle').exec();
+    if (!existing) throw new NotFoundException('Reservation not found');
+
     const update: Record<string, unknown> = { status: dto.status };
 
     if (dto.notes)            update.notes = dto.notes;
@@ -117,18 +125,21 @@ export class ReservationsService {
     if (dto.mileageAtPickup  !== undefined) update.mileageAtPickup  = dto.mileageAtPickup;
     if (dto.mileageAtDropoff !== undefined) update.mileageAtDropoff = dto.mileageAtDropoff;
 
+    // Handle required deposit percentage update by admin
+    if (dto.requiredDepositPercentage !== undefined) {
+      update.requiredDepositPercentage = dto.requiredDepositPercentage;
+      update.requiredDepositAmount = parseFloat((existing.totalTTC * (dto.requiredDepositPercentage / 100)).toFixed(2));
+    }
+
     // Payment updates
     if (dto.amountPaid !== undefined) {
-      const reservation = await this.reservationModel.findById(id).lean();
-      if (!reservation) throw new NotFoundException('Reservation not found');
-      
       update.amountPaid = dto.amountPaid;
-      update.remainingBalance = parseFloat((reservation.totalTTC - dto.amountPaid).toFixed(2));
+      update.remainingBalance = parseFloat((existing.totalTTC - dto.amountPaid).toFixed(2));
       
       // Auto-set payment status based on amount paid
       if (dto.amountPaid <= 0) {
         update.paymentStatus = PaymentStatus.PENDING;
-      } else if (dto.amountPaid >= reservation.totalTTC) {
+      } else if (dto.amountPaid >= existing.totalTTC) {
         update.paymentStatus = PaymentStatus.PAID;
       } else {
         update.paymentStatus = PaymentStatus.PARTIAL;
@@ -146,20 +157,35 @@ export class ReservationsService {
 
     // Update vehicle mileage on completion
     if (dto.status === ReservationStatus.COMPLETED && dto.mileageAtDropoff !== undefined) {
-      const r = await this.reservationModel.findById(id).lean();
-      if (r) {
-        await this.vehiclesService.update(r.vehicle.toString(), { mileage: dto.mileageAtDropoff });
-      }
+      await this.vehiclesService.update(existing.vehicle._id.toString(), { mileage: dto.mileageAtDropoff });
     }
 
     const reservation = await this.reservationModel
       .findByIdAndUpdate(id, update, { returnDocument: 'after' })
       .populate('vehicle')
+      .populate('user', '-password')
       .exec();
     if (!reservation) throw new NotFoundException('Reservation not found');
 
-    // Recompute vehicle status from actual reservations (handles cancelled, completed, and
-    // edge cases where multiple reservations exist for the same vehicle)
+    // Trigger email notification if admin approves from RECU to PENDING
+    if (existing.status === ReservationStatus.RECU && dto.status === ReservationStatus.PENDING) {
+      const userObj = reservation.user as any;
+      const vehicleObj = reservation.vehicle as any;
+      if (userObj?.email) {
+        const pct = (update.requiredDepositPercentage as number) ?? reservation.requiredDepositPercentage ?? 30;
+        const amt = (update.requiredDepositAmount as number) ?? reservation.requiredDepositAmount ?? (reservation.totalTTC * 0.3);
+        await this.mailService.sendReservationApproval(
+          userObj.email,
+          userObj.firstName || 'Client',
+          reservation._id.toString(),
+          vehicleObj?.name || 'Véhicule',
+          pct,
+          amt
+        );
+      }
+    }
+
+    // Recompute vehicle status from actual reservations
     const vehicleId = (reservation.vehicle as any)?._id?.toString() ?? reservation.vehicle.toString();
     await this.vehiclesService.syncVehicleStatus(vehicleId);
 
@@ -187,7 +213,7 @@ export class ReservationsService {
           pickupDate:  { $lt: end },
           dropoffDate: { $gt: start },
         })
-        .populate('user', 'firstName lastName email phone')
+        .populate('user', '-password')
         .populate('vehicle', 'name brand images')
         .lean()
         .exec(),
@@ -219,7 +245,7 @@ export class ReservationsService {
         pickupDate: { $gte: new Date() },
       })
       .populate('vehicle', 'name brand category images')
-      .populate('user', 'firstName lastName email phone')
+      .populate('user', '-password')
       .sort({ pickupDate: 1 })
       .limit(limit)
       .exec();

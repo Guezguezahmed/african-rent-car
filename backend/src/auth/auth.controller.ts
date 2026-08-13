@@ -45,6 +45,24 @@ export class AuthController {
     return this.authService.login(dto);
   }
 
+  /**
+   * Verify email via token sent in confirmation email.
+   */
+  @Get('verify-email')
+  @ApiOperation({ summary: 'Verify email with token' })
+  verifyEmail(@Query('token') token: string) {
+    return this.authService.verifyEmail(token);
+  }
+
+  /**
+   * Resend email verification link.
+   */
+  @Post('resend-verification')
+  @ApiOperation({ summary: 'Resend email verification link' })
+  resendVerification(@Body('email') email: string) {
+    return this.authService.resendVerification(email);
+  }
+
   // ── GOOGLE OAUTH 2.0 ROUTES ────────────────────────────────────────────────
 
   /**

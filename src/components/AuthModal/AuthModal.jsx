@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { FiX, FiEye, FiEyeOff, FiAlertCircle } from 'react-icons/fi'
+import { FiX, FiEye, FiEyeOff, FiAlertCircle, FiMail } from 'react-icons/fi'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
 import './AuthModal.css'
@@ -75,13 +75,7 @@ function RegisterPanel({ onSwitch, onSubmit, onOAuth, loading, error }) {
     <div className="am-panel am-panel--form">
       <div className="am-panel__inner">
         <div className="am-logo">
-          <svg width="22" height="22" viewBox="0 0 34 34" fill="none">
-            <circle cx="17" cy="17" r="17" fill="#f97316"/>
-            <path d="M7 20h20M9 20L11 15c1-2 2.5-3 5-3h6c2.5 0 4 1 5 3l2 5" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
-            <circle cx="12" cy="22" r="2" stroke="white" strokeWidth="1.8"/>
-            <circle cx="22" cy="22" r="2" stroke="white" strokeWidth="1.8"/>
-          </svg>
-          <span>Tunisia Car Rental</span>
+          <img src="/logo_bensalem.png" alt="Ben Salem Rental Car" style={{ height: 44, objectFit: 'contain' }} />
         </div>
 
         <h2 className="am-title">{t('auth.registerTitle', 'Créer un compte')}</h2>
@@ -110,14 +104,15 @@ function RegisterPanel({ onSwitch, onSubmit, onOAuth, loading, error }) {
             <input className="am-input" type="email" placeholder="vous@exemple.com" value={form.email} onChange={set('email')} required autoComplete="email" />
           </div>
 
-          <div className="am-field">
-            <label className="am-label">{t('auth.phone', 'Téléphone')}</label>
-            <input className="am-input" type="tel" placeholder="+216 98 765 432" value={form.phone} onChange={set('phone')} autoComplete="tel" />
-          </div>
-
-          <div className="am-field">
-            <label className="am-label">{t('auth.age', 'Âge du conducteur')}</label>
-            <input className="am-input" type="number" placeholder="ex: 25" min={18} max={99} value={form.age} onChange={set('age')} required />
+          <div className="am-row-two">
+            <div className="am-field">
+              <label className="am-label">{t('auth.phone', 'Téléphone')}</label>
+              <input className="am-input" type="tel" placeholder="+216 98 765 432" value={form.phone} onChange={set('phone')} autoComplete="tel" />
+            </div>
+            <div className="am-field">
+              <label className="am-label">{t('auth.age', 'Âge du conducteur')}</label>
+              <input className="am-input" type="number" placeholder="ex: 25" min={18} max={99} value={form.age} onChange={set('age')} required />
+            </div>
           </div>
 
           <div className="am-field">
@@ -222,21 +217,121 @@ function LoginPanel({ onSwitch, onSubmit, onOAuth, loading, error }) {
 }
 
 // ─── Image Panel ──────────────────────────────────────────────────────────────
-function ImagePanel() {
+function ImagePanel({ mode }) {
+  const isLogin = mode === 'login'
+  const bgImg = isLogin ? '/auth_login.png' : '/auth_register.png'
+
   return (
     <div className="am-panel am-panel--image">
       <img
-        src="/car_luxe.png"
+        src={bgImg}
         alt="Tunisia Car Rental"
         className="am-bg-img"
       />
       <div className="am-image-overlay" />
       <div className="am-image-content">
-        <p className="am-image-tagline">Plus qu'une voiture.</p>
-        <p className="am-image-tagline am-image-tagline--accent">C'est la liberté.</p>
-        <p className="am-image-desc">
-          Découvrez la Tunisie à votre rythme — des côtes de Hammamet aux dunes de Douz, avec le véhicule parfait.
+        <p className="am-image-tagline">
+          {isLogin ? "Plus qu'une voiture." : "Rejoignez l'aventure."}
         </p>
+        <p className="am-image-tagline am-image-tagline--accent">
+          {isLogin ? "C'est la liberté." : "Voyagez sans limites."}
+        </p>
+        <p className="am-image-desc">
+          {isLogin
+            ? "Connectez-vous pour gérer vos réservations et profiter d'un service premium en Tunisie."
+            : "Créez votre compte en 1 minute et découvrez la Tunisie avec le véhicule idéal."
+          }
+        </p>
+      </div>
+    </div>
+  )
+}
+
+// ─── Verification Sent Panel ──────────────────────────────────────────────────
+const MAX_RESENDS = 5
+const COOLDOWN_SECS = 30
+
+function VerificationSentPanel({ data, onClose }) {
+  const { resendVerification } = useAuth()
+  const [sendCount, setSendCount] = useState(1) // first email already sent on register
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [successMsg, setSuccessMsg] = useState('')
+  const [cooldown, setCooldown] = useState(0) // seconds remaining
+
+  const email = data?.email || data
+
+  // tick the cooldown every second
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const t = setTimeout(() => setCooldown(c => c - 1), 1000)
+    return () => clearTimeout(t)
+  }, [cooldown])
+
+  const handleResend = async () => {
+    if (cooldown > 0 || sendCount >= MAX_RESENDS) return
+    setLoading(true)
+    setError('')
+    setSuccessMsg('')
+    try {
+      await resendVerification(email)
+      setSendCount(c => c + 1)
+      setCooldown(COOLDOWN_SECS)
+      setSuccessMsg('✓ E-mail de vérification renvoyé !')
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Erreur lors de l\'envoi.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const attemptsLeft = MAX_RESENDS - sendCount
+  const isExhausted = sendCount >= MAX_RESENDS
+  const isDisabled = loading || cooldown > 0 || isExhausted
+
+  return (
+    <div className="am-panel am-panel--form">
+      <div className="am-panel__inner" style={{ textAlign: 'center', justifyContent: 'center', alignItems: 'center' }}>
+        <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'rgba(212,160,23,0.15)', border: '1.5px solid rgba(212,160,23,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+          <FiMail size={24} color="#d4a017" />
+        </div>
+        <h2 className="am-title" style={{ fontSize: 20, marginBottom: 6 }}>Vérifiez vos e-mails 📩</h2>
+        <p style={{ fontSize: 12.5, color: '#a1a1aa', lineHeight: 1.5, marginBottom: 14 }}>
+          Un e-mail de confirmation a été envoyé à <strong style={{ color: '#ffffff' }}>{email}</strong>.<br />
+          Cliquez sur le lien dans le mail pour activer votre compte.
+        </p>
+
+        {successMsg && (
+          <div className="am-error" style={{ background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)', color: '#4ade80', marginBottom: 10, padding: '6px 10px', fontSize: 11.5 }}>
+            <span>{successMsg}</span>
+          </div>
+        )}
+        {error && (
+          <div className="am-error" style={{ marginBottom: 10 }}>
+            <span>{error}</span>
+          </div>
+        )}
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '100%' }}>
+          <button
+            className="am-submit"
+            onClick={handleResend}
+            disabled={isDisabled}
+            style={{ background: '#27272a', color: isDisabled ? '#52525b' : '#e5e7eb', border: '1px solid #3f3f46', padding: '9px 12px', fontSize: 13, cursor: isDisabled ? 'not-allowed' : 'pointer', transition: 'all 0.2s' }}
+          >
+            {loading
+              ? <span className="am-spinner" />
+              : isExhausted
+                ? '🚫 Limite atteinte (5/5)'
+                : cooldown > 0
+                  ? `⏳ Renvoyer dans ${cooldown}s — (${attemptsLeft} essai${attemptsLeft > 1 ? 's' : ''} restant${attemptsLeft > 1 ? 's' : ''})`
+                  : `Renvoyer l'e-mail${attemptsLeft < MAX_RESENDS ? ` (${attemptsLeft} restant${attemptsLeft > 1 ? 's' : ''})` : ''}`
+            }
+          </button>
+          <button className="am-submit" onClick={onClose} style={{ background: 'transparent', color: '#71717a', border: '1px solid #27272a', padding: '8px 12px', fontSize: 12 }}>
+            Fermer
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -251,6 +346,7 @@ export default function AuthModal() {
   const [mode, setMode] = useState(initialMode)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [verificationEmail, setVerificationEmail] = useState(null)
   const [animating, setAnimating] = useState(false)
   const overlayRef = useRef(null)
 
@@ -260,6 +356,7 @@ export default function AuthModal() {
       setError('')
       setLoading(false)
       setAnimating(false)
+      setVerificationEmail(null)
     }
   }, [open, initialMode])
 
@@ -274,6 +371,7 @@ export default function AuthModal() {
     if (animating) return
     setAnimating(true)
     setError('')
+    setVerificationEmail(null)
     setTimeout(() => {
       setMode(m => m === 'login' ? 'register' : 'login')
       setAnimating(false)
@@ -289,7 +387,7 @@ export default function AuthModal() {
     if (form.password.length < 8) { setError('Le mot de passe doit contenir au moins 8 caractères.'); return }
     setError(''); setLoading(true)
     try {
-      await register({
+      const res = await register({
         firstName: form.firstName,
         lastName: form.lastName,
         email: form.email,
@@ -297,6 +395,11 @@ export default function AuthModal() {
         phone: form.phone || undefined,
         age: form.age ? Number(form.age) : undefined,
       })
+
+      if (res?.requiresVerification) {
+        setVerificationEmail(res)
+        return
+      }
       closeAuthModal()
     } catch (err) {
       const msg = err?.response?.data?.message
@@ -350,17 +453,23 @@ export default function AuthModal() {
         </button>
 
         <div className="am-slot am-slot--a">
-          {isLogin
-            ? <ImagePanel mode={mode} />
-            : <RegisterPanel onSwitch={switchMode} onSubmit={handleRegister} onOAuth={handleOAuth} loading={loading} error={error} />
-          }
+          {verificationEmail ? (
+            <VerificationSentPanel data={verificationEmail} onClose={closeAuthModal} />
+          ) : isLogin ? (
+            <ImagePanel mode={mode} />
+          ) : (
+            <RegisterPanel onSwitch={switchMode} onSubmit={handleRegister} onOAuth={handleOAuth} loading={loading} error={error} />
+          )}
         </div>
 
         <div className="am-slot am-slot--b">
-          {isLogin
-            ? <LoginPanel onSwitch={switchMode} onSubmit={handleLogin} onOAuth={handleOAuth} loading={loading} error={error} />
-            : <ImagePanel mode={mode} />
-          }
+          {verificationEmail ? (
+            <ImagePanel mode={mode} />
+          ) : isLogin ? (
+            <LoginPanel onSwitch={switchMode} onSubmit={handleLogin} onOAuth={handleOAuth} loading={loading} error={error} />
+          ) : (
+            <ImagePanel mode={mode} />
+          )}
         </div>
       </div>
     </div>

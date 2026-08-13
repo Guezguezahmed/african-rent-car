@@ -5,7 +5,7 @@ const LanguageContext = createContext()
 
 export function LanguageProvider({ children }) {
   const [lang, setLang] = useState(() => {
-    return localStorage.getItem('app_lang') || 'fr'
+    return localStorage.getItem('app_lang') || 'ar'
   })
 
   // Synchronize document dir (RTL/LTR) & lang attribute whenever language changes

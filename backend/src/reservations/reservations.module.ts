@@ -5,6 +5,7 @@ import { ReservationsController } from './reservations.controller';
 import { Reservation, ReservationSchema } from './schemas/reservation.schema';
 import { VehiclesModule } from '../vehicles/vehicles.module';
 import { HoldsModule } from '../holds/holds.module';
+import { MailModule } from '../mail/mail.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { HoldsModule } from '../holds/holds.module';
     ]),
     VehiclesModule,
     HoldsModule,
+    MailModule,
   ],
   providers: [ReservationsService],
   controllers: [ReservationsController],

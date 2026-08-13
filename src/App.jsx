@@ -9,6 +9,9 @@ import SearchResults from './pages/SearchResults/SearchResults'
 import VehicleDetail from './pages/VehicleDetail/VehicleDetail'
 import Admin from './pages/Admin/Admin'
 import Historique from './pages/Historique/Historique'
+import VerifyEmail from './pages/VerifyEmail/VerifyEmail'
+import Guide from './pages/Guide/Guide'
+import Contact from './pages/Contact/Contact'
 
 /** Must be rendered inside AuthProvider */
 function AdminRoute() {
@@ -34,6 +37,11 @@ function AppRoutes() {
     const userStr = params.get('user')
     const oauthError = params.get('oauth_error')
 
+    // Don't auto-reload if on /verify-email page
+    if (token && window.location.pathname.startsWith('/verify-email')) {
+      return
+    }
+
     if (token) {
       localStorage.setItem('tcr_token', token)
       if (userStr) {
@@ -56,6 +64,9 @@ function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/voitures" element={<SearchResults />} />
         <Route path="/voitures/:id" element={<VehicleDetail />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/guide" element={<Guide />} />
+        <Route path="/contact" element={<Contact />} />
         <Route path="/admin" element={<AdminRoute />} />
         <Route path="/historique" element={<PrivateRoute><Historique /></PrivateRoute>} />
       </Routes>

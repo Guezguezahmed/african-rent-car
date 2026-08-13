@@ -50,4 +50,14 @@ export class UpdateReservationStatusDto {
   @ApiPropertyOptional({ example: 'Reçu #12345' })
   @IsOptional() @IsString()
   paymentReference?: string;
+
+  /** Admin-specified required down payment percentage (e.g. 10, 30, 50, 100) */
+  @ApiPropertyOptional({ example: 30 })
+  @IsOptional() @IsNumber() @Min(0)
+  requiredDepositPercentage?: number;
+
+  /** Admin-specified required down payment amount */
+  @ApiPropertyOptional({ example: 45 })
+  @IsOptional() @IsNumber() @Min(0)
+  requiredDepositAmount?: number;
 }

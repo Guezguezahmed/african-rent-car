@@ -19,9 +19,8 @@ export default function Navbar() {
   const navLinks = [
     { key: 'accueil',     href: '/',             label: t('nav.accueil', 'Accueil') },
     { key: 'voitures',    href: '/voitures',     label: t('nav.voitures', 'Voitures') },
-    { key: 'offres',      href: '/#offres',      label: t('nav.offres', 'Offres spéciales') },
-    { key: 'guide',       href: '/#guide',       label: t('nav.guide', 'Guide') },
-    { key: 'contact',     href: '/#contact',     label: t('nav.contact', 'Contact') },
+    { key: 'guide',       href: '/guide',        label: t('nav.guide', 'Guide') },
+    { key: 'contact',     href: '/contact',      label: t('nav.contact', 'À Propos') },
   ]
 
   // Close language dropdown on outside click
@@ -45,18 +44,7 @@ export default function Navbar() {
       <div className="navbar__inner container">
         {/* Logo */}
         <Link to="/" className="navbar__logo">
-          <div className="navbar__logo-icon">
-            <svg width="38" height="28" viewBox="0 0 38 28" fill="none">
-              <path d="M3 18H35M5 18L7 12C8 9.5 10 8 13 8H25C28 8 30 9.5 31 12L33 18" stroke="#c9a84c" strokeWidth="2" strokeLinecap="round"/>
-              <circle cx="10" cy="20" r="3" stroke="#c9a84c" strokeWidth="2"/>
-              <circle cx="28" cy="20" r="3" stroke="#c9a84c" strokeWidth="2"/>
-              <path d="M13 8V6H25V8" stroke="#c9a84c" strokeWidth="1.5"/>
-            </svg>
-          </div>
-          <div className="navbar__logo-text">
-            <span className="navbar__logo-title">TUNISIA</span>
-            <span className="navbar__logo-sub">CAR RENTAL</span>
-          </div>
+          <img src="/logo_bensalem.png" alt="Ben Salem Rental Car" className="navbar__logo-img" />
         </Link>
 
         {/* Desktop Navigation Links */}
@@ -190,9 +178,9 @@ export default function Navbar() {
             </button>
           )}
 
-          <a href="tel:+21625123456" className="navbar__phone">
+          <a href="tel:+21627908060" className="navbar__phone">
             <FiPhone size={14} />
-            <span>+216 25 123 456</span>
+            <span>+216 27 908 060</span>
           </a>
         </div>
 
@@ -235,8 +223,8 @@ export default function Navbar() {
               <FiUser size={14} /> {t('nav.login', 'Se connecter')}
             </button>
           )}
-          <a href="tel:+21625123456" className="navbar__mobile-phone">
-            <FiPhone size={14} /> +216 25 123 456
+          <a href="tel:+21627908060" className="navbar__mobile-phone">
+            <FiPhone size={14} /> +216 27 908 060 / 20 834 429
           </a>
         </div>
       )}

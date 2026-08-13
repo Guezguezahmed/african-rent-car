@@ -15,13 +15,8 @@
 
 /* Logo */
 .navbar__logo { display: flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; }
-.navbar__logo-icon { display: flex; align-items: center; }
-.navbar__logo-text { display: flex; flex-direction: column; line-height: 1.1; }
-.navbar__logo-title { font-size: 14px; font-weight: 800; color: var(--gold); letter-spacing: 2px; }
-.navbar__logo-sub   { font-size: 8px; font-weight: 500; color: var(--white-50); letter-spacing: 1.5px; }
-
-/* ── SVG logo paths re-colored to gold via CSS filter won't work — colors are inline.
-   We override stroke via currentColor in the JSX component. ── */
+.navbar__logo-img { height: 50px; width: auto; object-fit: contain; }
+/* We override stroke via currentColor in the JSX component. ── */
 
 /* Nav */
 .navbar__nav { display: flex; align-items: center; gap: 4px; flex: 1; justify-content: center; }

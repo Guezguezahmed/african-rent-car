@@ -42,6 +42,12 @@ export class User {
 
   @Prop({ default: false })
   isEmailVerified: boolean;
+
+  @Prop({ select: false })
+  emailVerificationToken?: string;
+
+  @Prop()
+  emailVerificationExpires?: Date;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

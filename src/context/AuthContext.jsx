@@ -33,9 +33,19 @@ export function AuthProvider({ children }) {
   }
 
   const register = async (data) => {
-    const { user: u } = await authService.register(data)
-    setUser(u)
-    return u
+    const res = await authService.register(data)
+    if (res.user) setUser(res.user)
+    return res
+  }
+
+  const verifyEmail = async (token) => {
+    const { user: u, message } = await authService.verifyEmail(token)
+    if (u) setUser(u)
+    return { user: u, message }
+  }
+
+  const resendVerification = async (email) => {
+    return await authService.resendVerification(email)
   }
 
   const oauthLogin = async (oauthData) => {
@@ -66,6 +76,8 @@ export function AuthProvider({ children }) {
       loading,
       login,
       register,
+      verifyEmail,
+      resendVerification,
       oauthLogin,
       logout,
       authModal,

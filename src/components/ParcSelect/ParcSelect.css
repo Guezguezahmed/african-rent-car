@@ -6,6 +6,7 @@
   width: 100%;
   font-family: inherit;
   user-select: none;
+  margin-top: 4px;
 }
 
 .parc-select--open {
@@ -15,7 +16,7 @@
 /* Trigger Button */
 .parc-select__trigger {
   width: 100%;
-  height: 42px;
+  height: 38px;
   background: var(--black-3, #18181c);
   border: 1.5px solid var(--black-5, rgba(255, 255, 255, 0.1));
   border-radius: var(--radius, 8px);

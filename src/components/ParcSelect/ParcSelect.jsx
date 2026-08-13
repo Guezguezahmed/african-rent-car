@@ -6,8 +6,8 @@ export default function ParcSelect({ parcs = [], value, onChange, placeholder = 
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef(null)
 
-  // Find currently selected parc
-  const selectedParc = parcs.find(p => p._id === value)
+  // Find currently selected parc (by ID or name)
+  const selectedParc = parcs.find(p => p._id === value || p.name === value)
 
   // Close dropdown on click outside or escape key
   useEffect(() => {

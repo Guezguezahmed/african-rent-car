@@ -9,9 +9,11 @@ import { InjectModel } from '@nestjs/mongoose';
 import { JwtService } from '@nestjs/jwt';
 import { Model } from 'mongoose';
 import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
 import { User, UserDocument, UserRole } from '../users/schemas/user.schema';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { MailService } from '../mail/mail.service';
 
 @Injectable()
 export class AuthService {
@@ -19,39 +21,120 @@ export class AuthService {
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly mailService: MailService,
   ) {}
 
   async register(dto: RegisterDto) {
     const existing = await this.userModel.findOne({ email: dto.email.toLowerCase() });
-    if (existing) throw new ConflictException('Email address is already registered');
+    if (existing) throw new ConflictException('Adresse e-mail déjà enregistrée');
 
     const hashed = await bcrypt.hash(dto.password, 12);
+    const verificationToken = crypto.randomBytes(32).toString('hex');
+    const verificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
     const user = await this.userModel.create({
       ...dto,
       email: dto.email.toLowerCase(),
       password: hashed,
       isEmailVerified: false,
+      emailVerificationToken: verificationToken,
+      emailVerificationExpires: verificationExpires,
     });
 
-    const token = this.signToken(user);
-    return { user: this.sanitize(user), token };
+    // Send email verification
+    const mailRes = await this.mailService.sendVerificationEmail(
+      user.email,
+      user.firstName,
+      user.lastName,
+      verificationToken,
+    );
+
+    return {
+      requiresVerification: true,
+      email: user.email,
+      token: verificationToken,
+      previewUrl: mailRes.previewUrl,
+      verifyLink: mailRes.verifyLink,
+      message: `Un e-mail de confirmation vous a été envoyé à ${user.email}. Veuillez vérifier votre boîte de réception.`,
+    };
   }
 
   async login(dto: LoginDto) {
     const user = await this.userModel
       .findOne({ email: dto.email.toLowerCase() })
       .select('+password');
-    if (!user) throw new UnauthorizedException('Invalid email or password');
+    if (!user) throw new UnauthorizedException('Email ou mot de passe incorrect');
 
     if (!user.password) {
-      throw new UnauthorizedException('This account uses Google or Facebook OAuth login. Please sign in with Google or Facebook.');
+      throw new UnauthorizedException('Ce compte utilise la connexion Google ou Facebook. Veuillez vous connecter avec Google ou Facebook.');
     }
 
     const valid = await bcrypt.compare(dto.password, user.password);
-    if (!valid) throw new UnauthorizedException('Invalid email or password');
+    if (!valid) throw new UnauthorizedException('Email ou mot de passe incorrect');
+
+    if (!user.isEmailVerified) {
+      throw new UnauthorizedException(
+        'Veuillez vérifier votre adresse email avant de vous connecter. Un e-mail de confirmation vous a été envoyé.'
+      );
+    }
 
     const token = this.signToken(user);
     return { user: this.sanitize(user), token };
+  }
+
+  async verifyEmail(token: string) {
+    if (!token) throw new BadRequestException('Jeton de vérification manquant.');
+
+    const user = await this.userModel.findOne({
+      emailVerificationToken: token,
+      emailVerificationExpires: { $gt: new Date() },
+    });
+
+    if (!user) {
+      throw new BadRequestException('Le lien de vérification est invalide ou a expiré.');
+    }
+
+    user.isEmailVerified = true;
+    user.emailVerificationToken = undefined;
+    user.emailVerificationExpires = undefined;
+    await user.save();
+
+    const jwtToken = this.signToken(user);
+    return {
+      message: 'Adresse email vérifiée avec succès !',
+      user: this.sanitize(user),
+      token: jwtToken,
+    };
+  }
+
+  async resendVerification(email: string) {
+    if (!email) throw new BadRequestException('Adresse email manquante.');
+    const user = await this.userModel.findOne({ email: email.toLowerCase() });
+    if (!user) throw new BadRequestException('Utilisateur introuvable.');
+
+    if (user.isEmailVerified) {
+      return { message: 'Votre adresse e-mail est déjà vérifiée.' };
+    }
+
+    const verificationToken = crypto.randomBytes(32).toString('hex');
+    const verificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    user.emailVerificationToken = verificationToken;
+    user.emailVerificationExpires = verificationExpires;
+    await user.save();
+
+    const mailRes = await this.mailService.sendVerificationEmail(
+      user.email,
+      user.firstName,
+      user.lastName,
+      verificationToken,
+    );
+
+    return {
+      message: 'Un nouvel e-mail de vérification a été envoyé !',
+      previewUrl: mailRes.previewUrl,
+      verifyLink: mailRes.verifyLink,
+    };
   }
 
   // ── GOOGLE OAUTH 2.0 FLOW ───────────────────────────────────────────────────

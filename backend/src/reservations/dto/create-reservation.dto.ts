@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  IsArray, IsDateString, IsEnum, IsMongoId,
+  IsArray, IsBoolean, IsDateString, IsEnum, IsMongoId,
   IsNotEmpty, IsNumber, IsOptional, IsString, Min,
 } from 'class-validator';
 import { PaymentOption } from '../schemas/reservation.schema';
@@ -49,6 +49,10 @@ export class CreateReservationDto {
   @ApiPropertyOptional({ example: 'Livraison à l\'hôtel svp.', description: 'Free-text notes for the agency' })
   @IsOptional() @IsString()
   notes?: string;
+
+  @ApiPropertyOptional({ example: true, description: 'Accept a similar vehicle if this one is unavailable', default: true })
+  @IsOptional() @IsBoolean()
+  acceptAlternative?: boolean;
 
   @ApiPropertyOptional({ example: '6686b3a2c1234abc00000099', description: 'Hold ID to release after booking is created' })
   @IsOptional() @IsMongoId()

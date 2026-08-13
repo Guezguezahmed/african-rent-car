@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { FiHeart, FiMapPin, FiCalendar, FiUser, FiCheck, FiChevronLeft, FiChevronRight, FiShield, FiInfo, FiChevronUp, FiChevronDown, FiAlertCircle } from 'react-icons/fi'
-import { vehiclesService, reservationsService, holdsService } from '../../services/vehiclesService'
+import { vehiclesService, reservationsService, holdsService, parcsService } from '../../services/vehiclesService'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
+import { useCurrency } from '../../context/CurrencyContext'
 import AdminStrip from '../../components/AdminStrip/AdminStrip'
 import Navbar from '../../components/Navbar/Navbar'
 import Footer from '../../components/Footer/Footer'
 import Car3DViewer from '../../components/Car3DViewer/Car3DViewer'
+import ParcSelect from '../../components/ParcSelect/ParcSelect'
 import './VehicleDetail.css'
 
 const TVA_RATE = 0.19
@@ -18,6 +20,7 @@ export default function VehicleDetail() {
   const [searchParams] = useSearchParams()
   const { user, openAuthModal, pendingBooking, clearPendingBooking } = useAuth()
   const { t } = useLanguage()
+  const { formatPrice } = useCurrency()
 
   // Pre-fill from URL query string (passed from SearchResults / BookingForm)
   const urlLocation   = searchParams.get('location')    || 'Aéroport de Tunis-Carthage'
@@ -29,6 +32,7 @@ export default function VehicleDetail() {
   const effectiveAge  = user?.age ? Number(user.age) : Number(urlAge)
 
   const [car, setCar] = useState(null)
+  const [parcs, setParcs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [activeThumb, setActiveThumb] = useState(0)
@@ -46,9 +50,17 @@ export default function VehicleDetail() {
   const [submitting, setSubmitting] = useState(false)
   const [bookingSuccess, setBookingSuccess] = useState(false)
   const [bookingError, setBookingError] = useState(null)
+  const [acceptAlternative, setAcceptAlternative] = useState(true)
   // Track hold id so we can release it if the user cancels, and pass it to
   // reservationsService.create so it gets released server-side after booking
   const holdIdRef = useRef(null)
+
+  // Load all parcs for dropdown
+  useEffect(() => {
+    parcsService.getAll()
+      .then(data => setParcs(data || []))
+      .catch(() => setParcs([]))
+  }, [])
 
   // Must be defined before early returns so hook order is stable
   const submitReservation = async (data) => {
@@ -57,7 +69,7 @@ export default function VehicleDetail() {
     try {
       await reservationsService.create(data)
       holdIdRef.current = null
-      setBookingSuccess(true)
+      navigate('/historique')
     } catch (err) {
       setBookingError(err?.response?.data?.message || 'Erreur lors de la réservation.')
     } finally {
@@ -83,6 +95,16 @@ export default function VehicleDetail() {
         setCar(data)
         if (data?.model3dUrl) {
           setMediaMode('3d')
+        }
+
+        // If car has an assigned parc, and no custom location was in URL params, pre-fill location
+        const parcName = data?.parc?.name || (typeof data?.parc === 'string' ? data.parc : null)
+        if (parcName) {
+          setBooking(prev => ({
+            ...prev,
+            pickupLocation: prev.pickupLocation || parcName,
+            dropoffLocation: prev.dropoffLocation || parcName,
+          }))
         }
       } catch (err) {
         console.error('Failed to load vehicle details:', err)
@@ -168,6 +190,7 @@ export default function VehicleDetail() {
         driverAge: booking.driverAge,
         paymentOption: paymentOptions[paymentOption].key,
         holdId,
+        acceptAlternative,
       })
       return
     }
@@ -182,6 +205,7 @@ export default function VehicleDetail() {
       driverAge: effectiveAge,   // always use account age when logged in
       paymentOption: paymentOptions[paymentOption].key,
       holdId,
+      acceptAlternative,
     })
   }
 
@@ -276,17 +300,29 @@ export default function VehicleDetail() {
             <h3 className="vd-section__title">Détails de la location</h3>
             <div className="vd-details">
               <div className="vd-detail-row">
-                <FiMapPin size={15} color="#6b7280" />
-                <div>
+                <FiMapPin size={15} color="#6b7280" style={{ marginTop: 8, flexShrink: 0 }} />
+                <div style={{ width: 220, maxWidth: '100%' }}>
                   <span className="vd-detail-row__label">Lieu de prise en charge</span>
-                  <input className="vd-input" value={booking.pickupLocation} onChange={e => setBooking(b => ({ ...b, pickupLocation: e.target.value }))} />
+                  <ParcSelect
+                    parcs={parcs}
+                    value={booking.pickupLocation}
+                    onChange={(parcId, parcName) => setBooking(b => ({ ...b, pickupLocation: parcName }))}
+                    placeholder="Sélectionnez un parc"
+                    variant="dark"
+                  />
                 </div>
               </div>
               <div className="vd-detail-row">
-                <FiMapPin size={15} color="#6b7280" />
-                <div>
+                <FiMapPin size={15} color="#6b7280" style={{ marginTop: 8, flexShrink: 0 }} />
+                <div style={{ width: 220, maxWidth: '100%' }}>
                   <span className="vd-detail-row__label">Lieu de restitution</span>
-                  <input className="vd-input" value={booking.dropoffLocation} onChange={e => setBooking(b => ({ ...b, dropoffLocation: e.target.value }))} />
+                  <ParcSelect
+                    parcs={parcs}
+                    value={booking.dropoffLocation}
+                    onChange={(parcId, parcName) => setBooking(b => ({ ...b, dropoffLocation: parcName }))}
+                    placeholder="Sélectionnez un parc"
+                    variant="dark"
+                  />
                 </div>
               </div>
               <div className="vd-detail-row">
@@ -352,9 +388,9 @@ export default function VehicleDetail() {
               <div className="vd-panel__car-cat">⚙️ {car.category}</div>
               <div className="vd-panel__divider" />
 
-              <div className="vd-panel__row"><span>Prix par jour</span><div className="vd-panel__row-right"><span className="vd-panel__row-val">{car.pricePerDay.toFixed(2).replace('.', ',')} TND</span><span className="vd-panel__row-note">(HT)</span></div></div>
+              <div className="vd-panel__row"><span>Prix par jour</span><div className="vd-panel__row-right"><span className="vd-panel__row-val">{formatPrice(car.pricePerDay)}</span><span className="vd-panel__row-note">(HT)</span></div></div>
               <div className="vd-panel__row"><span>Durée</span><span className="vd-panel__row-val">{totalDays} jours</span></div>
-              <div className="vd-panel__row vd-panel__row--bold"><span>Sous-total HT</span><span>{subtotalHT.toFixed(2).replace('.', ',')} TND</span></div>
+              <div className="vd-panel__row vd-panel__row--bold"><span>Sous-total HT</span><span>{formatPrice(subtotalHT)}</span></div>
 
               <button className="vd-panel__detail-toggle" onClick={() => setShowDetail(!showDetail)}>
                 <span>Détail du montant</span>
@@ -362,13 +398,13 @@ export default function VehicleDetail() {
               </button>
               {showDetail && (
                 <div className="vd-panel__detail">
-                  <div className="vd-panel__detail-row"><span>Sous-total HT</span><span>{subtotalHT.toFixed(2).replace('.', ',')} TND</span></div>
-                  <div className="vd-panel__detail-row"><span>TVA (19%)</span><span>{tva.toFixed(2).replace('.', ',')} TND</span></div>
+                  <div className="vd-panel__detail-row"><span>Sous-total HT</span><span>{formatPrice(subtotalHT)}</span></div>
+                  <div className="vd-panel__detail-row"><span>TVA (19%)</span><span>{formatPrice(tva)}</span></div>
                 </div>
               )}
 
               <div className="vd-panel__divider" />
-              <div className="vd-panel__total-row"><span>Total TTC <small>(TVA 19% incluse)</small></span><span className="vd-panel__total">{totalTTC.toFixed(2).replace('.', ',')} TND</span></div>
+              <div className="vd-panel__total-row"><span>Total TTC <small>(TVA 19% incluse)</small></span><span className="vd-panel__total">{formatPrice(totalTTC)}</span></div>
 
               <div className="vd-panel__no-fees">
                 <FiShield size={14} color="#16a34a" />
@@ -388,13 +424,38 @@ export default function VehicleDetail() {
                     <button key={i} className={`vd-slider__opt ${paymentOption === i ? 'vd-slider__opt--active' : ''}`} onClick={() => setPaymentOption(i)}>
                       <span className="vd-slider__opt-label">{opt.label}</span>
                       <span className="vd-slider__opt-pct">{opt.pct}</span>
-                      <span className="vd-slider__opt-amount">{parseFloat(opt.amount).toFixed(2).replace('.', ',')} TND</span>
+                      <span className="vd-slider__opt-amount">{formatPrice(parseFloat(opt.amount))}</span>
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="vd-panel__pay-now"><span>Vous payez maintenant</span><span className="vd-panel__pay-now-val">{toPay.toFixed(2).replace('.', ',')} TND</span></div>
+              <div className="vd-panel__pay-now"><span>Vous payez maintenant</span><span className="vd-panel__pay-now-val">{formatPrice(toPay)}</span></div>
+
+              {/* Alternative vehicle checkbox */}
+              <label
+                htmlFor="alt-vehicle-check"
+                style={{
+                  display: 'flex', alignItems: 'flex-start', gap: 10,
+                  cursor: 'pointer', padding: '10px 12px',
+                  borderRadius: 8,
+                  background: acceptAlternative ? 'rgba(212,160,23,0.08)' : 'rgba(255,255,255,0.03)',
+                  border: `1px solid ${acceptAlternative ? 'rgba(212,160,23,0.35)' : 'rgba(255,255,255,0.08)'}`,
+                  marginBottom: 12, transition: 'all 0.2s',
+                }}
+              >
+                <input
+                  id="alt-vehicle-check"
+                  type="checkbox"
+                  checked={acceptAlternative}
+                  onChange={e => setAcceptAlternative(e.target.checked)}
+                  style={{ marginTop: 2, accentColor: '#d4a017', width: 15, height: 15, flexShrink: 0, cursor: 'pointer' }}
+                />
+                <span style={{ fontSize: 12.5, color: acceptAlternative ? '#e5e7eb' : '#a1a1aa', lineHeight: 1.5 }}>
+                  Si ce véhicule n'est pas disponible, j'accepte qu'on me propose{' '}
+                  <strong style={{ color: acceptAlternative ? '#d4a017' : '#71717a' }}>un véhicule similaire</strong>{' '}de la même catégorie.
+                </span>
+              </label>
 
               {bookingError && (
                 <div style={{ display:'flex', alignItems:'center', gap:8, background:'#fee2e2', border:'1px solid #fca5a5', borderRadius:6, padding:'10px 12px', fontSize:12.5, color:'#991b1b', marginBottom:10 }}>
@@ -404,6 +465,35 @@ export default function VehicleDetail() {
 
               <button className="vd-panel__cta" onClick={handleReserve} disabled={submitting}>
                 {submitting ? 'Réservation...' : 'Click to Pay'}
+              </button>
+
+              <button
+                type="button"
+                disabled
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  borderRadius: 10,
+                  background: 'rgba(255, 255, 255, 0.04)',
+                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                  color: 'rgba(255, 255, 255, 0.35)',
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: 'not-allowed',
+                  marginTop: 8,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justify: 'center',
+                  gap: 2,
+                  fontFamily: 'inherit',
+                  pointerEvents: 'none',
+                }}
+              >
+                <span>Payer en ligne</span>
+                <span style={{ fontSize: 10, fontWeight: 500, color: 'rgba(255, 255, 255, 0.25)', letterSpacing: '0.4px' }}>
+                  (Bientôt disponible / Coming soon)
+                </span>
               </button>
 
               <div className="vd-panel__secure"><FiShield size={13}/> Paiement sécurisé</div>

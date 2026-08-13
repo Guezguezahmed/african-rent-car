@@ -9,6 +9,7 @@ import { ReservationsModule } from './reservations/reservations.module';
 import { UploadModule } from './upload/upload.module';
 import { HoldsModule } from './holds/holds.module';
 import { ParcsModule } from './parcs/parcs.module';
+import { MailModule } from './mail/mail.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { ParcsModule } from './parcs/parcs.module';
     UploadModule,
     HoldsModule,
     ParcsModule,
+    MailModule,
   ],
 })
 export class AppModule {}

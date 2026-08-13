@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { vehiclesService } from '../../services/vehiclesService'
+import { useLanguage } from '../../context/LanguageContext'
 import './Stats.css'
 
 const ICONS = {
@@ -37,6 +38,7 @@ const ICONS = {
 }
 
 export default function Stats() {
+  const { t } = useLanguage()
   const [counts, setCounts] = useState({ total: null, available: null })
 
   useEffect(() => {
@@ -49,25 +51,25 @@ export default function Stats() {
     {
       id: 'clients',
       value: '+5 000',
-      label: 'Clients satisfaits',
+      label: t('stats.clients', 'Clients satisfaits'),
       icon: ICONS.clients,
     },
     {
       id: 'vehicles',
       value: counts.total !== null ? `${counts.total}` : '—',
-      label: 'Véhicules dans notre flotte',
+      label: t('stats.fleet', 'Véhicules dans notre flotte'),
       icon: ICONS.vehicles,
     },
     {
       id: 'agencies',
       value: '12',
-      label: 'Agences en Tunisie',
+      label: t('stats.agencies', 'Agences en Tunisie'),
       icon: ICONS.agencies,
     },
     {
       id: 'payment',
       value: '100%',
-      label: 'Paiement sécurisé',
+      label: t('stats.secured', 'Paiement sécurisé'),
       icon: ICONS.payment,
     },
   ]

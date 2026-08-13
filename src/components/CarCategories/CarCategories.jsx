@@ -2,9 +2,10 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi'
 import { vehiclesService } from '../../services/vehiclesService'
+import { useLanguage } from '../../context/LanguageContext'
+import { useCurrency } from '../../context/CurrencyContext'
 import './CarCategories.css'
 
-// Fallback images per category when the DB vehicle has no image
 const CATEGORY_IMAGES = {
   'Économique': '/car_hyundai.png',
   'Compacte': '/car_vw_golf.png',
@@ -15,16 +16,27 @@ const CATEGORY_IMAGES = {
   'Utilitaire': '/car_utilitaire.png',
 }
 
+const CATEGORY_NAMES_AR = {
+  'Économique': 'اقتصادية',
+  'Compacte': 'مدمجة',
+  'Berline': 'عائلية',
+  'SUV': 'سيارات رياضية SUV',
+  'Luxe': 'فاخرة',
+  'Monospace': 'عائلية كبيرة',
+  'Utilitaire': 'سيارات نفعية',
+}
+
 const CATEGORY_ORDER = ['Économique', 'Compacte', 'Berline', 'SUV', 'Luxe', 'Monospace', 'Utilitaire']
 
 export default function CarCategories() {
   const sliderRef = useRef(null)
   const navigate = useNavigate()
+  const { t, isRtl } = useLanguage()
+  const { formatPrice } = useCurrency()
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Fetch all vehicles (max 50) and compute min price per category
     vehiclesService.getAll({ limit: 50, page: 1 })
       .then(data => {
         const vehicles = data.vehicles || []
@@ -47,7 +59,6 @@ export default function CarCategories() {
         setCategories(cats)
       })
       .catch(() => {
-        // fallback: show static categories with no prices
         setCategories(CATEGORY_ORDER.map(name => ({ name, minPrice: null, image: CATEGORY_IMAGES[name] })))
       })
       .finally(() => setLoading(false))
@@ -55,7 +66,9 @@ export default function CarCategories() {
 
   const scroll = (dir) => {
     if (sliderRef.current) {
-      sliderRef.current.scrollBy({ left: dir * 220, behavior: 'smooth' })
+      // In RTL mode, scrolling directions are reversed
+      const delta = isRtl ? -dir * 220 : dir * 220
+      sliderRef.current.scrollBy({ left: delta, behavior: 'smooth' })
     }
   }
 
@@ -63,17 +76,17 @@ export default function CarCategories() {
     <section className="categories" id="voitures">
       <div className="container">
         <div className="categories__header">
-          <h2 className="categories__title">Nos catégories populaires</h2>
+          <h2 className="categories__title">{t('categories.title', 'Nos catégories populaires')}</h2>
           <button
             className="categories__view-all"
             onClick={() => navigate('/voitures')}
           >
-            Voir toutes les voitures
+            {t('categories.viewAll', 'Voir toutes les voitures')}
           </button>
         </div>
 
         <div className="categories__slider-wrap">
-          <button className="categories__arrow categories__arrow--left" onClick={() => scroll(-1)} aria-label="Précédent">
+          <button className="categories__arrow categories__arrow--left" onClick={() => scroll(-1)} aria-label={t('categories.prev', 'Précédent')}>
             <FiChevronLeft size={20} />
           </button>
 
@@ -96,11 +109,13 @@ export default function CarCategories() {
                       }
                     </div>
                     <div className="categories__card-info">
-                      <h3 className="categories__card-name">{cat.name}</h3>
+                      <h3 className="categories__card-name">
+                        {isRtl ? (CATEGORY_NAMES_AR[cat.name] || cat.name) : cat.name}
+                      </h3>
                       <p className="categories__card-price">
                         {cat.minPrice != null
-                          ? `À partir de ${cat.minPrice} TND / jour`
-                          : 'Prix sur demande'}
+                          ? `${t('categories.from', 'À partir de')} ${formatPrice(cat.minPrice, isRtl)} / ${t('searchResults.day', 'jour')}`
+                          : t('categories.priceOnDemand', 'Prix sur demande')}
                       </p>
                     </div>
                   </div>
@@ -108,7 +123,7 @@ export default function CarCategories() {
             }
           </div>
 
-          <button className="categories__arrow categories__arrow--right" onClick={() => scroll(1)} aria-label="Suivant">
+          <button className="categories__arrow categories__arrow--right" onClick={() => scroll(1)} aria-label={t('categories.next', 'Suivant')}>
             <FiChevronRight size={20} />
           </button>
         </div>

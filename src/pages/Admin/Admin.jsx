@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   FiEdit2, FiTrash2, FiEye, FiPlus, FiCalendar, FiChevronRight,
   FiAlertCircle, FiRefreshCw, FiX, FiCheck, FiTrendingUp, FiTrendingDown,
-  FiDollarSign, FiBarChart2, FiUpload, FiStar, FiClock, FiList, FiTool,
+  FiDollarSign, FiBarChart2, FiUpload, FiStar, FiClock, FiList, FiTool, FiUser,
 } from 'react-icons/fi'
 import { vehiclesService, reservationsService, uploadService, parcsService } from '../../services/vehiclesService'
 import { useAuth } from '../../context/AuthContext'
@@ -38,10 +38,11 @@ function StatusDot({ status }) {
 
 function ResBadge({ status }) {
   const map = {
-    confirmed: { bg: 'rgba(34,197,94,.12)',  c: '#4ade80', l: 'Confirmée'  },
-    pending:   { bg: 'rgba(245,158,11,.12)', c: '#fbbf24', l: 'En attente' },
-    cancelled: { bg: 'rgba(239,68,68,.12)',  c: '#f87171', l: 'Annulée'    },
-    completed: { bg: 'rgba(139,92,246,.12)', c: '#a78bfa', l: 'Terminée'   },
+    recu:      { bg: 'rgba(59,130,246,.15)',  c: '#60a5fa', l: 'Reçu'      },
+    confirmed: { bg: 'rgba(34,197,94,.12)',   c: '#4ade80', l: 'Confirmée' },
+    pending:   { bg: 'rgba(245,158,11,.12)',  c: '#fbbf24', l: 'En attente'},
+    cancelled: { bg: 'rgba(239,68,68,.12)',   c: '#f87171', l: 'Annulée'  },
+    completed: { bg: 'rgba(139,92,246,.12)',  c: '#a78bfa', l: 'Terminée' },
   }
   const s = map[status] || { bg: 'var(--black-4)', c: 'var(--white-50)', l: status }
   return <span className="res-badge" style={{ background: s.bg, color: s.c }}>{s.l}</span>
@@ -791,14 +792,215 @@ function HistoryModal({ vehicle, onClose }) {
 
 // ════════════════════════════════════════════════════════
 // ════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════
+// CUSTOMER PROFILE SIDE CARD — Expands side-by-side with StatusModal
+// ════════════════════════════════════════════════════════
+function CustomerProfileCard({ user, reservation, allReservations = [], onClose }) {
+  try {
+    if (!user) return null
+    const u = (user && typeof user === 'object')
+      ? user
+      : { email: String(user || ''), firstName: 'Client', lastName: '', role: 'customer', isEmailVerified: false }
+
+    const targetId = String(u._id || u.id || '').toLowerCase()
+    const targetEmail = String(u.email || '').toLowerCase()
+
+    const userReservations = Array.isArray(allReservations)
+      ? allReservations.filter(r => {
+          if (!r || !r.user) return false
+          const rId = String(r.user._id || r.user.id || r.user || '').toLowerCase()
+          const rEmail = String(r.user.email || '').toLowerCase()
+          return (targetId && rId && rId === targetId) || (targetEmail && rEmail && rEmail === targetEmail)
+        })
+      : []
+
+    const totalCount = userReservations.length
+    const completedCount = userReservations.filter(r => r && r.status === 'completed').length
+    const totalSpent = userReservations.reduce((sum, r) => sum + (Number(r?.amountPaid) || 0), 0)
+    const formattedSpent = isNaN(totalSpent) ? '0' : Math.round(totalSpent).toString()
+
+    return (
+      <div
+        className="vm-modal"
+        style={{
+          flex: 1,
+          maxWidth: 520,
+          margin: 0,
+          background: 'var(--black-2)',
+          border: '1.5px solid rgba(34, 197, 94, 0.45)',
+          borderRadius: 16,
+          boxShadow: '0 24px 60px rgba(0,0,0,0.8), 0 0 25px rgba(34, 197, 94, 0.15)',
+          animation: 'clientCardSlideRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        }}
+      >
+        <div className="vm-header" style={{ background: 'var(--black-3)', padding: '18px 24px', borderBottom: '1px solid var(--black-4)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{
+              width: 34, height: 34, borderRadius: '50%', background: 'rgba(34,197,94,0.15)',
+              border: '1px solid rgba(34,197,94,0.4)', color: '#4ade80',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15
+            }}>
+              👤
+            </div>
+            <div>
+              <h2 className="vm-title" style={{ fontSize: 16, color: '#4ade80' }}>Profil Client</h2>
+              <div style={{ fontSize: 11.5, color: 'var(--white-50)', marginTop: 2 }}>{u.firstName || 'Client'} {u.lastName || ''}</div>
+            </div>
+          </div>
+          <button className="vm-close" onClick={onClose}><FiX size={18}/></button>
+        </div>
+
+        <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {/* Identity Card */}
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 14,
+            background: 'var(--black-4)', borderRadius: 10, padding: 14,
+            border: '1px solid var(--black-5)'
+          }}>
+            <div style={{
+              width: 52, height: 52, borderRadius: '50%', overflow: 'hidden', flexShrink: 0,
+              background: 'var(--black-3)', border: '2px solid #4ade80',
+              boxShadow: '0 4px 10px rgba(0,0,0,0.4)'
+            }}>
+              {u.avatar
+                ? <img src={u.avatar} alt={u.firstName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 700, color: '#4ade80' }}>
+                    {u.firstName?.[0] || 'C'}{u.lastName?.[0] || ''}
+                  </div>
+              }
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--white)' }}>
+                {u.firstName || 'Client'} {u.lastName || ''}
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--white-50)', marginTop: 2, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span>{u.role === 'admin' ? '👑 Admin' : '👤 Client'}</span>
+                <span>•</span>
+                <span>{u.age ? `${u.age} ans` : 'Âge non renseigné'}</span>
+              </div>
+            </div>
+            <div style={{
+              fontSize: 10.5, padding: '4px 10px', borderRadius: 20,
+              background: u.isEmailVerified ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)',
+              color: u.isEmailVerified ? '#4ade80' : '#f87171',
+              border: `1px solid ${u.isEmailVerified ? 'rgba(34,197,94,0.35)' : 'rgba(239,68,68,0.35)'}`,
+              fontWeight: 700
+            }}>
+              {u.isEmailVerified ? '✓ Email vérifié' : '✉️ Email non vérifié'}
+            </div>
+          </div>
+
+          {/* Stats Grid */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+            <div style={{ background: 'var(--black-4)', borderRadius: 8, padding: '10px', textAlign: 'center', border: '1px solid var(--black-5)' }}>
+              <div style={{ fontSize: 9.5, color: 'var(--white-50)', fontWeight: 600 }}>RÉSERVATIONS</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--white)', marginTop: 2 }}>{totalCount}</div>
+            </div>
+            <div style={{ background: 'var(--black-4)', borderRadius: 8, padding: '10px', textAlign: 'center', border: '1px solid var(--black-5)' }}>
+              <div style={{ fontSize: 9.5, color: 'var(--white-50)', fontWeight: 600 }}>RÉUSSIES</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: '#4ade80', marginTop: 2 }}>{completedCount}</div>
+            </div>
+            <div style={{ background: 'var(--black-4)', borderRadius: 8, padding: '10px', textAlign: 'center', border: '1px solid var(--black-5)' }}>
+              <div style={{ fontSize: 9.5, color: 'var(--white-50)', fontWeight: 600 }}>TOTAL DÉPENSÉ</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--gold)', marginTop: 2 }}>{formattedSpent} TND</div>
+            </div>
+          </div>
+
+          {/* Contact Info */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div style={{ background: 'var(--black-4)', borderRadius: 8, padding: '10px 12px', border: '1px solid var(--black-5)' }}>
+              <div style={{ fontSize: 9.5, color: 'var(--white-40)', marginBottom: 2, fontWeight: 600 }}>EMAIL</div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--white)', wordBreak: 'break-all' }}>{u.email || '—'}</div>
+            </div>
+            <div style={{ background: 'var(--black-4)', borderRadius: 8, padding: '10px 12px', border: '1px solid var(--black-5)' }}>
+              <div style={{ fontSize: 9.5, color: 'var(--white-40)', marginBottom: 2, fontWeight: 600 }}>TÉLÉPHONE</div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--white)' }}>{u.phone || 'Non renseigné'}</div>
+            </div>
+          </div>
+
+          {/* Preferences */}
+          {reservation && (
+            <div style={{ background: 'var(--black-4)', borderRadius: 8, padding: '12px', border: '1px solid var(--black-5)' }}>
+              <div style={{ fontSize: 10, color: 'var(--white-50)', fontWeight: 700, marginBottom: 8, letterSpacing: '0.4px' }}>
+                DEMANDE ACTUELLE
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <span style={{
+                  fontSize: 11.5, padding: '3px 9px', borderRadius: 20, fontWeight: 600,
+                  background: reservation.acceptAlternative ? 'rgba(34,197,94,0.12)' : 'rgba(239,68,68,0.12)',
+                  color: reservation.acceptAlternative ? '#4ade80' : '#f87171',
+                  border: `1px solid ${reservation.acceptAlternative ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.3)'}`,
+                }}>
+                  {reservation.acceptAlternative ? '✓ Accepte similaire' : '✕ Exige ce modèle'}
+                </span>
+                <span style={{ fontSize: 11.5, padding: '3px 9px', borderRadius: 20, background: 'rgba(212,160,23,0.12)', color: 'var(--gold)', border: '1px solid rgba(212,160,23,0.3)', fontWeight: 600 }}>
+                  💳 {reservation.paymentOption === 'acompte' ? 'Acompte 10%' : reservation.paymentOption === 'moitie' ? 'Moitié 50%' : 'Totalité 100%'}
+                </span>
+              </div>
+              {reservation.notes && (
+                <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--black-5)', fontSize: 12, color: 'var(--white-70)' }}>
+                  <strong style={{ color: 'var(--gold)' }}>Note: </strong> "{reservation.notes}"
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+            {u.email && (
+              <a
+                href={`mailto:${u.email}`}
+                style={{
+                  flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                  background: 'rgba(212,160,23,0.15)', color: 'var(--gold)', border: '1px solid rgba(212,160,23,0.4)',
+                  borderRadius: 8, padding: '9px', fontSize: 12, fontWeight: 700, textDecoration: 'none'
+                }}
+              >
+                ✉️ Email
+              </a>
+            )}
+            {u.phone && (
+              <a
+                href={`tel:${u.phone}`}
+                style={{
+                  flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                  background: 'rgba(34,197,94,0.15)', color: '#4ade80', border: '1px solid rgba(34,197,94,0.4)',
+                  borderRadius: 8, padding: '9px', fontSize: 12, fontWeight: 700, textDecoration: 'none'
+                }}
+              >
+                📞 Appeler
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  } catch (err) {
+    console.error('CustomerProfileCard error:', err)
+    return (
+      <div className="vm-modal" style={{ flex: 1, maxWidth: 450, padding: 20, background: 'var(--black-2)', borderRadius: 16, border: '1px solid rgba(34,197,94,0.4)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h3 style={{ color: '#4ade80', margin: 0, fontSize: 16 }}>Profil Client</h3>
+          <button className="vm-close" onClick={onClose}><FiX size={16}/></button>
+        </div>
+        <p style={{ fontSize: 13, color: 'var(--white-50)', marginTop: 12 }}>Informations du client chargées.</p>
+      </div>
+    )
+  }
+}
+
 // RESERVATION STATUS MODAL - Complete rewrite with payment management
 // ════════════════════════════════════════════════════════
-function StatusModal({ reservation, onClose, onSaved }) {
+function StatusModal({ reservation, allReservations = [], onClose, onSaved }) {
+  if (!reservation) return null
+
   const [activeTab, setActiveTab] = useState('status')  // status | payment | details
+  const [showClientProfile, setShowClientProfile] = useState(false)
   
   // Status tab
-  const [status, setStatus] = useState(reservation.status)
+  const [status, setStatus] = useState(reservation.status || 'recu')
   const [cancelReason, setCancelReason] = useState(reservation.cancelReason || '')
+  const [requiredDepositPercentage, setRequiredDepositPercentage] = useState(reservation.requiredDepositPercentage || 30)
 
   // Payment tab
   const [amountPaid, setAmountPaid] = useState(reservation.amountPaid || 0)
@@ -814,9 +1016,11 @@ function StatusModal({ reservation, onClose, onSaved }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  const remainingBalance = Math.max(0, parseFloat((reservation.totalTTC - amountPaid).toFixed(2)))
-  const isPaid = amountPaid >= reservation.totalTTC
-  const isPartial = amountPaid > 0 && amountPaid < reservation.totalTTC
+  const totalTTC = Number(reservation.totalTTC) || 0
+  const safeAmountPaid = Number(amountPaid) || 0
+  const remainingBalance = Math.max(0, parseFloat((totalTTC - safeAmountPaid).toFixed(2)))
+  const isPaid = safeAmountPaid >= totalTTC && totalTTC > 0
+  const isPartial = safeAmountPaid > 0 && safeAmountPaid < totalTTC
 
   const handleSave = async () => {
     if (!status) {
@@ -833,6 +1037,7 @@ function StatusModal({ reservation, onClose, onSaved }) {
     try {
       const payload = {
         status,
+        requiredDepositPercentage: Number(requiredDepositPercentage) || 30,
         internalNotes: internalNotes || undefined,
         cancelReason: cancelReason || undefined,
         mileageAtPickup: mileageAtPickup !== '' ? Number(mileageAtPickup) : undefined,
@@ -859,11 +1064,62 @@ function StatusModal({ reservation, onClose, onSaved }) {
 
   return (
     <div className="vm-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="vm-modal" style={{ maxWidth: 620 }}>
-        <div className="vm-header">
-          <h2 className="vm-title">Gérer la réservation</h2>
-          <button className="vm-close" onClick={onClose}><FiX size={18}/></button>
-        </div>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'flex-start',
+          justify: 'center',
+          gap: 20,
+          width: '100%',
+          maxWidth: showClientProfile ? 1160 : 620,
+          padding: '0 16px',
+          transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+          margin: '0 auto',
+        }}
+      >
+        {/* BLUE BOX: Main Reservation Modal */}
+        <div
+          className="vm-modal"
+          style={{
+            flex: 1,
+            maxWidth: 620,
+            margin: 0,
+            border: showClientProfile ? '1.5px solid rgba(59, 130, 246, 0.55)' : undefined,
+            boxShadow: showClientProfile ? '0 24px 60px rgba(0,0,0,0.8), 0 0 25px rgba(59, 130, 246, 0.15)' : undefined,
+            transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+          }}
+        >
+          <div className="vm-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <h2 className="vm-title">Gérer la réservation</h2>
+              {reservation.user && (
+                <button
+                  type="button"
+                  onClick={() => setShowClientProfile(!showClientProfile)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    background: showClientProfile ? '#d4a017' : 'rgba(212, 160, 23, 0.15)',
+                    color: showClientProfile ? '#000' : '#d4a017',
+                    border: '1px solid rgba(212, 160, 23, 0.5)',
+                    borderRadius: 20,
+                    padding: '4px 12px',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                    boxShadow: '0 2px 8px rgba(212, 160, 23, 0.2)',
+                  }}
+                  title={showClientProfile ? "Fermer le profil client" : "Voir les informations complètes du client"}
+                >
+                  <FiUser size={13} /> {showClientProfile ? '✓ Profil Ouvert' : 'Profil Client'}
+                </button>
+              )}
+            </div>
+            <button className="vm-close" onClick={onClose}><FiX size={18}/></button>
+          </div>
+
 
         {/* Reservation Info Summary */}
         <div style={{ background: 'var(--black-3)', padding: '16px 24px', borderBottom: '1px solid var(--black-4)' }}>
@@ -945,6 +1201,7 @@ function StatusModal({ reservation, onClose, onSaved }) {
               <div className="vm-field">
                 <label>Statut de la réservation</label>
                 <select value={status} onChange={e => setStatus(e.target.value)} style={{ padding: '10px 12px' }}>
+                  <option value="recu">📥 Reçu (en attente de validation admin)</option>
                   <option value="pending">⏳ En attente (client doit payer)</option>
                   <option value="confirmed">✅ Confirmée (prête pour la location)</option>
                   <option value="completed" disabled={remainingBalance > 0}
@@ -1119,8 +1376,19 @@ function StatusModal({ reservation, onClose, onSaved }) {
           </div>
         </div>
       </div>
+
+      {/* GREEN BOX: Client Profile Side Card (Slides right along animation path) */}
+      {showClientProfile && (
+        <CustomerProfileCard
+          user={reservation.user}
+          reservation={reservation}
+          allReservations={allReservations}
+          onClose={() => setShowClientProfile(false)}
+        />
+      )}
     </div>
-  )
+  </div>
+)
 }
 
 // ════════════════════════════════════════════════════════
@@ -1848,6 +2116,7 @@ export default function Admin() {
                     <th>VÉHICULE</th>
                     <th>DATES</th>
                     <th>JOURS</th>
+                    <th style={{ textAlign: 'center' }}>ALT.</th>
                     <th>TOTAL TTC</th>
                     <th>PAYÉ</th>
                     <th>SOLDE</th>
@@ -1859,7 +2128,7 @@ export default function Admin() {
                 <tbody>
                   {filteredReservations.length === 0 && (
                     <tr>
-                      <td colSpan={11} style={{ textAlign: 'center', color: 'var(--white-30)', padding: 32 }}>
+                      <td colSpan={12} style={{ textAlign: 'center', color: 'var(--white-30)', padding: 32 }}>
                         {resSearchQuery ? 'Aucune réservation ne correspond à votre recherche.' : 'Aucune réservation.'}
                       </td>
                     </tr>
@@ -1908,6 +2177,12 @@ export default function Admin() {
                           {fmtDate(r.pickupDate)}<br/>{fmtDate(r.dropoffDate)}
                         </td>
                         <td style={{ fontWeight: 700, color: 'var(--white)' }}>{r.totalDays}</td>
+                         <td style={{ textAlign: 'center', fontSize: 18, lineHeight: 1 }}>
+                           {r.acceptAlternative
+                             ? <span title="Accepte un véhicule similaire" style={{ color: '#22c55e', fontWeight: 700 }}>✓</span>
+                             : <span title="N'accepte pas de remplacement" style={{ color: '#ef4444', fontWeight: 700 }}>✕</span>
+                           }
+                         </td>
                         <td style={{ fontWeight: 700, color: 'var(--white)' }}>{fmtMoney(r.totalTTC)}</td>
                         <td style={{ color: 'var(--gold)', fontWeight: 700 }}>{fmtMoney(r.amountPaid)}</td>
                         <td style={{ color: r.remainingBalance > 0 ? 'var(--danger)' : 'var(--success)', fontWeight: 600 }}>{fmtMoney(r.remainingBalance)}</td>
@@ -2139,7 +2414,20 @@ export default function Admin() {
           {/* Columns */}
           <div className="parc-board">
             {/* Unassigned column */}
-            <div className="parc-col parc-col--unassigned">
+            <div
+              className={`parc-col parc-col--unassigned ${dragOverParc === 'unassigned' ? 'parc-col--drag-over' : ''}`}
+              onDragOver={e => { e.preventDefault(); setDragOverParc('unassigned') }}
+              onDragLeave={() => setDragOverParc(null)}
+              onDrop={async () => {
+                setDragOverParc(null)
+                if (!draggedVehicle) return
+                try {
+                  await vehiclesService.update(draggedVehicle._id, { parcId: null })
+                  await loadData()
+                } catch { /* ignore */ }
+                setDraggedVehicle(null)
+              }}
+            >
               <div className="parc-col__header">
                 <span className="parc-col__title">Véhicules non affectés</span>
                 <span className="parc-col__badge" style={{ background:'var(--white-10)', color:'var(--white-50)' }}>
@@ -2245,24 +2533,31 @@ export default function Admin() {
               </div>
             ))}
 
-            {/* Drop to unassign */}
-            <div
-              className="parc-col parc-col--unassign-drop"
-              style={{ display: draggedVehicle?.parc ? 'flex' : 'none' }}
-              onDragOver={e => { e.preventDefault(); setDragOverParc('unassign') }}
-              onDragLeave={() => setDragOverParc(null)}
-              onDrop={async () => {
-                setDragOverParc(null)
-                if (!draggedVehicle) return
-                try {
-                  await vehiclesService.update(draggedVehicle._id, { parcId: null })
-                  await loadData()
-                } catch { /* ignore */ }
-                setDraggedVehicle(null)
-              }}
-            >
-              <span style={{ fontSize:13, color:'var(--white-30)' }}>🗑 Désaffecter</span>
-            </div>
+            {/* Floating Drop zone to unassign */}
+            {draggedVehicle?.parc && (
+              <div
+                className={`parc-col--unassign-drop ${dragOverParc === 'unassign' ? 'parc-col--drag-over' : ''}`}
+                onDragOver={e => { e.preventDefault(); setDragOverParc('unassign') }}
+                onDragLeave={() => setDragOverParc(null)}
+                onDrop={async () => {
+                  setDragOverParc(null)
+                  if (!draggedVehicle) return
+                  try {
+                    await vehiclesService.update(draggedVehicle._id, { parcId: null })
+                    await loadData()
+                  } catch { /* ignore */ }
+                  setDraggedVehicle(null)
+                }}
+              >
+                <FiTrash2 size={24} color="#ef4444" />
+                <span style={{ fontSize:13, fontWeight:700, color:'#ef4444', textAlign:'center' }}>
+                  Désaffecter du parc
+                </span>
+                <span style={{ fontSize:11, color:'rgba(255,255,255,0.5)', textAlign:'center' }}>
+                  Glissez ici pour retirer
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Stats bar */}
@@ -2312,6 +2607,7 @@ export default function Admin() {
       {statusModal && (
         <StatusModal
           reservation={statusModal}
+          allReservations={history}
           onClose={() => setStatusModal(null)}
           onSaved={() => { setStatusModal(null); loadData() }}
         />

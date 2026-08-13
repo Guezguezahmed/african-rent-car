@@ -4,7 +4,8 @@ import { Document, Types } from 'mongoose';
 export type ReservationDocument = Reservation & Document;
 
 export enum ReservationStatus {
-  PENDING = 'pending',
+  RECU      = 'recu',       // received — awaiting admin approval
+  PENDING   = 'pending',
   CONFIRMED = 'confirmed',
   CANCELLED = 'cancelled',
   COMPLETED = 'completed',
@@ -88,7 +89,7 @@ export class Reservation {
   paymentReference?: string;      // receipt number, transaction ID, etc.
 
   // ── Status ────────────────────────────────────────────────────────────────
-  @Prop({ enum: ReservationStatus, default: ReservationStatus.PENDING })
+  @Prop({ enum: ReservationStatus, default: ReservationStatus.RECU })
   status: ReservationStatus;
 
   // ── Add-ons & notes ───────────────────────────────────────────────────────
@@ -100,6 +101,17 @@ export class Reservation {
 
   @Prop({ trim: true })
   internalNotes?: string;         // admin-only notes
+
+  // ── Customer preferences ──────────────────────────────────────────────────
+  @Prop({ default: true })
+  acceptAlternative: boolean;     // accept a similar car if this one is unavailable
+
+  // ── Admin Approval & Custom Down Payment ──────────────────────────────────
+  @Prop({ min: 0, max: 100, default: 30 })
+  requiredDepositPercentage: number;   // e.g. 30 for 30% down payment required by admin
+
+  @Prop({ min: 0, default: 0 })
+  requiredDepositAmount: number;       // calculated totalTTC * (requiredDepositPercentage / 100)
 
   // ── Lifecycle timestamps ──────────────────────────────────────────────────
   @Prop()
