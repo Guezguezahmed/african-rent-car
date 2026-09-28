@@ -1,5 +1,5 @@
 .footer { background: var(--black-2); border-top: 1px solid var(--black-4); }
-.footer__top { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr 1.2fr; gap: 40px; padding: 52px 0 40px; }
+.footer__top { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr 1.2fr; gap: 40px; padding-top: 52px; padding-bottom: 40px; }
 
 .footer__logo { display: flex; align-items: center; gap: 10px; text-decoration: none; margin-bottom: 14px; }
 .footer__logo-text { display: flex; flex-direction: column; line-height: 1.1; }
@@ -36,7 +36,7 @@
 }
 .footer__newsletter-input::placeholder { color: var(--white-30); }
 .footer__newsletter-btn {
-  background: var(--gold); border: none; padding: 10px 14px; color: var(--black);
+  background: var(--gold); border: none; padding: 10px 14px; color: var(--pure-white, #ffffff);
   cursor: pointer; display: flex; align-items: center; justify-content: center;
   transition: background .2s; flex-shrink: 0;
 }

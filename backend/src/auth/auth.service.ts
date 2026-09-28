@@ -25,8 +25,44 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    const existing = await this.userModel.findOne({ email: dto.email.toLowerCase() });
-    if (existing) throw new ConflictException('Adresse e-mail déjà enregistrée');
+    const cleanEmail = dto.email.toLowerCase().trim();
+    const existing = await this.userModel.findOne({ email: cleanEmail });
+
+    if (existing) {
+      if (existing.isEmailVerified) {
+        throw new ConflictException('Un compte avec cette adresse e-mail existe déjà. Veuillez vous connecter.');
+      }
+
+      // If user registered previously but has not verified yet, update details and re-issue verification
+      const hashed = await bcrypt.hash(dto.password, 12);
+      const verificationToken = crypto.randomBytes(32).toString('hex');
+      const verificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+      existing.firstName = dto.firstName;
+      existing.lastName = dto.lastName;
+      existing.password = hashed;
+      if (dto.phone) existing.phone = dto.phone;
+      if (dto.age) existing.age = dto.age;
+      existing.emailVerificationToken = verificationToken;
+      existing.emailVerificationExpires = verificationExpires;
+      await existing.save();
+
+      const mailRes = await this.mailService.sendVerificationEmail(
+        existing.email,
+        existing.firstName,
+        existing.lastName,
+        verificationToken,
+      );
+
+      return {
+        requiresVerification: true,
+        email: existing.email,
+        token: verificationToken,
+        previewUrl: mailRes.previewUrl,
+        verifyLink: mailRes.verifyLink,
+        message: `Un e-mail de confirmation vous a été envoyé à ${existing.email}. Veuillez vérifier votre boîte de réception.`,
+      };
+    }
 
     const hashed = await bcrypt.hash(dto.password, 12);
     const verificationToken = crypto.randomBytes(32).toString('hex');
@@ -34,7 +70,7 @@ export class AuthService {
 
     const user = await this.userModel.create({
       ...dto,
-      email: dto.email.toLowerCase(),
+      email: cleanEmail,
       password: hashed,
       isEmailVerified: false,
       emailVerificationToken: verificationToken,
@@ -142,7 +178,7 @@ export class AuthService {
   /**
    * Step 1: Authorization Request — Generate Google OAuth consent URL.
    */
-  getGoogleAuthUrl(): string {
+  getGoogleAuthUrl(returnUrl?: string): string {
     const clientId = this.configService.get<string>('GOOGLE_CLIENT_ID');
     const callbackUrl = this.configService.get<string>('GOOGLE_CALLBACK_URL') || 'http://localhost:3000/api/auth/google/callback';
 
@@ -157,6 +193,7 @@ export class AuthService {
       scope: 'openid email profile',
       access_type: 'offline',
       prompt: 'select_account',
+      ...(returnUrl ? { state: returnUrl } : {}),
     });
 
     return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
@@ -165,14 +202,19 @@ export class AuthService {
   /**
    * Step 2 & 3: Callback, Token Exchange & Profile Fetch — Google OAuth 2.0 code exchange.
    */
-  async handleGoogleCallback(code: string): Promise<string> {
+  async handleGoogleCallback(code: string, state?: string): Promise<string> {
     const clientId = this.configService.get<string>('GOOGLE_CLIENT_ID');
     const clientSecret = this.configService.get<string>('GOOGLE_CLIENT_SECRET');
     const callbackUrl = this.configService.get<string>('GOOGLE_CALLBACK_URL') || 'http://localhost:3000/api/auth/google/callback';
-    const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:5173';
+    
+    // Resolve frontend URL from state or config
+    let frontendUrl = (this.configService.get<string>('FRONTEND_URL') || 'http://localhost:5173').replace(/\/+$/, '');
+    if (state && (/^http:\/\/(localhost|127\.0\.0\.1)(:[0-9]+)?/.test(state))) {
+      frontendUrl = state.replace(/\/+$/, '');
+    }
 
     if (!code) {
-      return `${frontendUrl}?oauth_error=${encodeURIComponent('Authorization code missing')}`;
+      return `${frontendUrl}/?oauth_error=${encodeURIComponent('Authorization code missing')}`;
     }
 
     try {
@@ -192,7 +234,7 @@ export class AuthService {
       const tokenData = await tokenRes.json();
       if (!tokenRes.ok || !tokenData.access_token) {
         console.error('Google token exchange error:', tokenData);
-        return `${frontendUrl}?oauth_error=${encodeURIComponent(tokenData.error_description || 'Google token exchange failed')}`;
+        return `${frontendUrl}/?oauth_error=${encodeURIComponent(tokenData.error_description || 'Google token exchange failed')}`;
       }
 
       // 2. Fetch User Profile from Google UserInfo endpoint
@@ -202,7 +244,7 @@ export class AuthService {
 
       const profile = await profileRes.json();
       if (!profileRes.ok || !profile.email) {
-        return `${frontendUrl}?oauth_error=${encodeURIComponent('Failed to retrieve email profile from Google')}`;
+        return `${frontendUrl}/?oauth_error=${encodeURIComponent('Failed to retrieve email profile from Google')}`;
       }
 
       // 3. Find or Create User in Database
@@ -217,11 +259,11 @@ export class AuthService {
 
       // 4. Sign JWT Token and redirect back to frontend
       const jwtToken = this.signToken(user);
-      return `${frontendUrl}?token=${jwtToken}&user=${encodeURIComponent(JSON.stringify(this.sanitize(user)))}`;
+      return `${frontendUrl}/?token=${jwtToken}&user=${encodeURIComponent(JSON.stringify(this.sanitize(user)))}`;
 
     } catch (err: any) {
       console.error('Google OAuth Error:', err);
-      return `${frontendUrl}?oauth_error=${encodeURIComponent(err.message || 'Google OAuth authentication failed')}`;
+      return `${frontendUrl}/?oauth_error=${encodeURIComponent(err.message || 'Google OAuth authentication failed')}`;
     }
   }
 
@@ -230,7 +272,7 @@ export class AuthService {
   /**
    * Step 1: Authorization Request — Generate Facebook OAuth consent URL.
    */
-  getFacebookAuthUrl(): string {
+  getFacebookAuthUrl(returnUrl?: string): string {
     const appId = this.configService.get<string>('FACEBOOK_APP_ID');
     const callbackUrl = this.configService.get<string>('FACEBOOK_CALLBACK_URL') || 'http://localhost:3000/api/auth/facebook/callback';
 
@@ -242,6 +284,7 @@ export class AuthService {
       client_id: appId,
       redirect_uri: callbackUrl,
       scope: 'email,public_profile',
+      ...(returnUrl ? { state: returnUrl } : {}),
     });
 
     return `https://www.facebook.com/v18.0/dialog/oauth?${params.toString()}`;
@@ -250,14 +293,18 @@ export class AuthService {
   /**
    * Step 2 & 3: Callback, Token Exchange & Profile Fetch — Facebook OAuth 2.0 code exchange.
    */
-  async handleFacebookCallback(code: string): Promise<string> {
+  async handleFacebookCallback(code: string, state?: string): Promise<string> {
     const appId = this.configService.get<string>('FACEBOOK_APP_ID');
     const appSecret = this.configService.get<string>('FACEBOOK_APP_SECRET');
     const callbackUrl = this.configService.get<string>('FACEBOOK_CALLBACK_URL') || 'http://localhost:3000/api/auth/facebook/callback';
-    const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:5173';
+    
+    let frontendUrl = (this.configService.get<string>('FRONTEND_URL') || 'http://localhost:5173').replace(/\/+$/, '');
+    if (state && (/^http:\/\/(localhost|127\.0\.0\.1)(:[0-9]+)?/.test(state))) {
+      frontendUrl = state.replace(/\/+$/, '');
+    }
 
     if (!code) {
-      return `${frontendUrl}?oauth_error=${encodeURIComponent('Authorization code missing')}`;
+      return `${frontendUrl}/?oauth_error=${encodeURIComponent('Authorization code missing')}`;
     }
 
     try {
@@ -273,7 +320,7 @@ export class AuthService {
       const tokenData = await tokenRes.json();
       if (!tokenRes.ok || !tokenData.access_token) {
         console.error('Facebook token exchange error:', tokenData);
-        return `${frontendUrl}?oauth_error=${encodeURIComponent(tokenData.error?.message || 'Facebook token exchange failed')}`;
+        return `${frontendUrl}/?oauth_error=${encodeURIComponent(tokenData.error?.message || 'Facebook token exchange failed')}`;
       }
 
       // 2. Fetch Profile from Facebook Graph API
@@ -286,7 +333,7 @@ export class AuthService {
       const profile = await profileRes.json();
 
       if (!profileRes.ok) {
-        return `${frontendUrl}?oauth_error=${encodeURIComponent(profile.error?.message || 'Failed to retrieve Facebook user profile')}`;
+        return `${frontendUrl}/?oauth_error=${encodeURIComponent(profile.error?.message || 'Failed to retrieve Facebook user profile')}`;
       }
 
       const email = profile.email || `${profile.id}@facebook.user`;
@@ -303,11 +350,11 @@ export class AuthService {
 
       // 4. Sign JWT Token and redirect back to frontend
       const jwtToken = this.signToken(user);
-      return `${frontendUrl}?token=${jwtToken}&user=${encodeURIComponent(JSON.stringify(this.sanitize(user)))}`;
+      return `${frontendUrl}/?token=${jwtToken}&user=${encodeURIComponent(JSON.stringify(this.sanitize(user)))}`;
 
     } catch (err: any) {
       console.error('Facebook OAuth Error:', err);
-      return `${frontendUrl}?oauth_error=${encodeURIComponent(err.message || 'Facebook OAuth authentication failed')}`;
+      return `${frontendUrl}/?oauth_error=${encodeURIComponent(err.message || 'Facebook OAuth authentication failed')}`;
     }
   }
 

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   FiEdit2, FiTrash2, FiEye, FiPlus, FiCalendar, FiChevronRight,
   FiAlertCircle, FiRefreshCw, FiX, FiCheck, FiTrendingUp, FiTrendingDown,
@@ -8,8 +8,10 @@ import {
 import { vehiclesService, reservationsService, uploadService, parcsService } from '../../services/vehiclesService'
 import { useAuth } from '../../context/AuthContext'
 import { useCurrency } from '../../context/CurrencyContext'
-import AdminStrip from '../../components/AdminStrip/AdminStrip'
-import Navbar from '../../components/Navbar/Navbar'
+import { Header } from '../../components/HomeModern/Header'
+import ApartmentsAdmin from './ApartmentsAdmin'
+import ChauffeursAdmin from './ChauffeursAdmin'
+import ExcursionsAdmin from './ExcursionsAdmin'
 import './Admin.css'
 
 // ── Tiny helpers ──────────────────────────────────────────────────────────────
@@ -933,7 +935,7 @@ function CustomerProfileCard({ user, reservation, allReservations = [], onClose 
                 }}>
                   {reservation.acceptAlternative ? '✓ Accepte similaire' : '✕ Exige ce modèle'}
                 </span>
-                <span style={{ fontSize: 11.5, padding: '3px 9px', borderRadius: 20, background: 'rgba(212,160,23,0.12)', color: 'var(--gold)', border: '1px solid rgba(212,160,23,0.3)', fontWeight: 600 }}>
+                <span style={{ fontSize: 11.5, padding: '3px 9px', borderRadius: 20, background: 'rgba(168,74,59,0.1)', color: 'var(--gold)', border: '1px solid rgba(168,74,59,0.25)', fontWeight: 600 }}>
                   💳 {reservation.paymentOption === 'acompte' ? 'Acompte 10%' : reservation.paymentOption === 'moitie' ? 'Moitié 50%' : 'Totalité 100%'}
                 </span>
               </div>
@@ -952,7 +954,7 @@ function CustomerProfileCard({ user, reservation, allReservations = [], onClose 
                 href={`mailto:${u.email}`}
                 style={{
                   flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                  background: 'rgba(212,160,23,0.15)', color: 'var(--gold)', border: '1px solid rgba(212,160,23,0.4)',
+                  background: 'rgba(168,74,59,0.1)', color: 'var(--gold)', border: '1px solid rgba(168,74,59,0.3)',
                   borderRadius: 8, padding: '9px', fontSize: 12, fontWeight: 700, textDecoration: 'none'
                 }}
               >
@@ -1100,16 +1102,16 @@ function StatusModal({ reservation, allReservations = [], onClose, onSaved }) {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 6,
-                    background: showClientProfile ? '#d4a017' : 'rgba(212, 160, 23, 0.15)',
-                    color: showClientProfile ? '#000' : '#d4a017',
-                    border: '1px solid rgba(212, 160, 23, 0.5)',
+                    background: showClientProfile ? '#A84A3B' : 'rgba(168, 74, 59, 0.12)',
+                    color: showClientProfile ? '#ffffff' : '#A84A3B',
+                    border: '1px solid rgba(168, 74, 59, 0.4)',
                     borderRadius: 20,
                     padding: '4px 12px',
                     fontSize: 12,
                     fontWeight: 700,
                     cursor: 'pointer',
                     transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-                    boxShadow: '0 2px 8px rgba(212, 160, 23, 0.2)',
+                    boxShadow: '0 2px 8px rgba(168, 74, 59, 0.2)',
                   }}
                   title={showClientProfile ? "Fermer le profil client" : "Voir les informations complètes du client"}
                 >
@@ -1135,9 +1137,9 @@ function StatusModal({ reservation, allReservations = [], onClose, onSaved }) {
                 <span style={{
                   fontSize: 12,
                   fontWeight: 800,
-                  color: '#d4a017',
-                  background: 'rgba(212,160,23,0.15)',
-                  border: '1px solid rgba(212,160,23,0.4)',
+                  color: '#A84A3B',
+                  background: 'rgba(168,74,59,0.1)',
+                  border: '1px solid rgba(168,74,59,0.3)',
                   borderRadius: 5,
                   padding: '2px 8px',
                   fontFamily: 'monospace',
@@ -1521,6 +1523,14 @@ export default function Admin() {
   const [calLoading, setCalLoading] = useState(false)
 
   // UI state
+  const [searchParams, setSearchParams] = useSearchParams()
+  const initialSection = searchParams.get('section') || 'cars'
+  const [adminSection, setAdminSectionState] = useState(initialSection) // 'cars' | 'apartments' | 'chauffeurs' | 'excursions'
+
+  const setAdminSection = (sec) => {
+    setAdminSectionState(sec)
+    setSearchParams({ section: sec })
+  }
   const [activeTab, setActiveTab] = useState('dashboard')
   const [vehicleModal, setVehicleModal] = useState(null)
   const [historyModal, setHistoryModal] = useState(null)
@@ -1653,7 +1663,7 @@ export default function Admin() {
 
   if (loading) return (
     <div className="admin-page">
-      <AdminStrip />
+      <Header />
       <div style={{ padding: 60, textAlign: 'center' }}>
         <div className="sr-skeleton" style={{ height: 300, borderRadius: 12, maxWidth: 900, margin: '0 auto' }} />
       </div>
@@ -1662,27 +1672,62 @@ export default function Admin() {
 
   return (
     <div className="admin-page">
-      <AdminStrip />
-      <Navbar />
+      <Header />
 
       {/* Top bar */}
       <div className="admin-topbar">
         <div className="admin-topbar__left">
-          <h1 className="admin-topbar__title">Tableau de bord</h1>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 6 }}>
+            <h1 className="admin-topbar__title" style={{ margin: 0 }}>Tableau de bord</h1>
+            <div className="admin-section-switcher">
+              <button
+                type="button"
+                className={`admin-section-btn ${adminSection === 'cars' ? 'admin-section-btn--active' : ''}`}
+                onClick={() => setAdminSection('cars')}
+              >
+                🚗 Voitures & Flotte
+              </button>
+              <button
+                type="button"
+                className={`admin-section-btn ${adminSection === 'apartments' ? 'admin-section-btn--active' : ''}`}
+                onClick={() => setAdminSection('apartments')}
+              >
+                🏡 Hébergements & Séjours
+              </button>
+              <button
+                type="button"
+                className={`admin-section-btn ${adminSection === 'chauffeurs' ? 'admin-section-btn--active' : ''}`}
+                onClick={() => setAdminSection('chauffeurs')}
+              >
+                👔 Lignes & Chauffeurs
+              </button>
+              <button
+                type="button"
+                className={`admin-section-btn ${adminSection === 'excursions' ? 'admin-section-btn--active' : ''}`}
+                onClick={() => setAdminSection('excursions')}
+              >
+                🧭 Circuits & Excursions
+              </button>
+            </div>
+          </div>
           <p className="admin-topbar__sub">
             Bonjour <strong>{user?.firstName}</strong> —{' '}
             {new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
           </p>
         </div>
-        <button className="admin-btn admin-btn--outline" onClick={loadData}><FiRefreshCw size={13}/> Actualiser</button>
+        {adminSection === 'cars' && (
+          <button className="admin-btn admin-btn--outline" onClick={loadData}><FiRefreshCw size={13}/> Actualiser</button>
+        )}
       </div>
 
-      {/* Tabs */}
-      <div className="admin-tabs-bar">
-        {[['dashboard','📊 Dashboard'],['vehicles','🚗 Véhicules'],['reservations','📋 Réservations'],['calendar','📅 Calendrier'],['parcs','🏢 Parcs']].map(([k, l]) => (
-          <button key={k} className={`admin-tab-btn ${activeTab === k ? 'admin-tab-btn--active' : ''}`} onClick={() => setActiveTab(k)}>{l}</button>
-        ))}
-      </div>
+      {adminSection === 'cars' && (
+        <>
+          {/* Tabs */}
+          <div className="admin-tabs-bar">
+            {[['dashboard','📊 Dashboard'],['vehicles','🚗 Véhicules'],['reservations','📋 Réservations'],['calendar','📅 Calendrier'],['parcs','🏢 Parcs']].map(([k, l]) => (
+              <button key={k} className={`admin-tab-btn ${activeTab === k ? 'admin-tab-btn--active' : ''}`} onClick={() => setActiveTab(k)}>{l}</button>
+            ))}
+          </div>
 
       {error && (
         <div className="admin-error-bar">
@@ -2142,9 +2187,9 @@ export default function Admin() {
                             <span style={{
                               fontFamily: 'monospace',
                               fontWeight: 800,
-                              color: '#d4a017',
-                              background: 'rgba(212, 160, 23, 0.15)',
-                              border: '1px solid rgba(212, 160, 23, 0.4)',
+                              color: '#A84A3B',
+                              background: 'rgba(168, 74, 59, 0.1)',
+                              border: '1px solid rgba(168, 74, 59, 0.3)',
                               borderRadius: 5,
                               padding: '3px 8px',
                               fontSize: 12,
@@ -2580,6 +2625,20 @@ export default function Admin() {
             </div>
           </div>
         </div>
+      )}
+        </>
+      )}
+
+      {adminSection === 'apartments' && (
+        <ApartmentsAdmin />
+      )}
+
+      {adminSection === 'chauffeurs' && (
+        <ChauffeursAdmin />
+      )}
+
+      {adminSection === 'excursions' && (
+        <ExcursionsAdmin />
       )}
 
       {/* ══════════ PARC MODAL ══════════ */}

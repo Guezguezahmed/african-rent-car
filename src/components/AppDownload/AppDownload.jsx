@@ -93,7 +93,7 @@ export default function AppDownload() {
           <div className="appdownload__right">
             <img
               src="/app_mockup.png"
-              alt="Application mobile Ben Salem Rental Car"
+              alt="Application mobile African Rent Car"
               className="appdownload__mockup"
             />
           </div>

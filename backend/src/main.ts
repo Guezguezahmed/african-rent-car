@@ -23,9 +23,31 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
 
   // ── CORS ─────────────────────────────────────────────────────────────────
+  const configuredFrontend = configService.get<string>('frontendUrl');
+  const allowedOrigins = [
+    configuredFrontend,
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost:5174',
+    'http://127.0.0.1:5174',
+    'http://localhost:3000',
+  ].filter(Boolean);
+
   app.enableCors({
-    origin: configService.get<string>('frontendUrl'),
+    origin: (origin, callback) => {
+      // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
+      if (!origin) return callback(null, true);
+      if (
+        allowedOrigins.includes(origin) ||
+        /^http:\/\/(localhost|127\.0\.0\.1)(:[0-9]+)?$/.test(origin)
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS origin ${origin} not allowed`), false);
+    },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With'],
   });
 
   // ── Validation ───────────────────────────────────────────────────────────
@@ -43,10 +65,10 @@ async function bootstrap() {
 
   // ── Swagger ───────────────────────────────────────────────────────────────
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('Tunisia Car Rental API')
+    .setTitle('African Rent Car API')
     .setDescription(
-      `## 🚗 Tunisia Car Rental — REST API\n\n` +
-      `Full-stack car rental management system built with **NestJS**, **MongoDB**, and **Cloudinary**.\n\n` +
+      `## 🚗 African Rent Car — REST API\n\n` +
+      `Full-stack car rental and vacation accommodation management system built with **NestJS**, **MongoDB**, and **Cloudinary**.\n\n` +
       `### Authentication\n` +
       `Most endpoints require a valid **JWT Bearer token**.\n` +
       `Obtain a token via \`POST /api/auth/login\` or \`POST /api/auth/register\`, ` +
@@ -56,7 +78,7 @@ async function bootstrap() {
       `- **customer** — can browse vehicles and manage own reservations`,
     )
     .setVersion('1.0')
-    .setContact('Tunisia Car Rental', 'https://tunisiacarrental.com', 'contact@tunisiacarrental.com')
+    .setContact('African Rent Car', 'https://africanrentcar.com', 'contact@africanrentcar.com')
     .setLicense('Proprietary', '')
     .addBearerAuth(
       { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Enter: Bearer <JWT>' },
@@ -65,7 +87,9 @@ async function bootstrap() {
     .addTag('Auth', 'Registration, login and current-user endpoints')
     .addTag('Users', 'User profile management (admin or owner only)')
     .addTag('Vehicles', 'Vehicle catalogue — public reads, admin writes')
-    .addTag('Reservations', 'Booking creation and management')
+    .addTag('Apartments', 'Vacation rentals and holiday apartments catalogue and bookings')
+    .addTag('Excursions', 'Guided field trips and desert tours catalogue and bookings')
+    .addTag('Reservations', 'Car rental booking creation and management')
     .addTag('Upload', 'Cloudinary image upload (admin only)')
     .build();
 
@@ -76,13 +100,13 @@ async function bootstrap() {
       tagsSorter: 'alpha',
       operationsSorter: 'method',
     },
-    customSiteTitle: 'Tunisia Car Rental — API Docs',
+    customSiteTitle: 'African Rent Car — API Docs',
   });
 
   // ── Start ─────────────────────────────────────────────────────────────────
   const port = configService.get<number>('port') || 3000;
   await app.listen(port);
-  console.log(`🚀 Tunisia Car Rental API running on http://localhost:${port}/api`);
+  console.log(`🚀 African Rent Car API running on http://localhost:${port}/api`);
   console.log(`📚 Swagger docs available at http://localhost:${port}/api/docs`);
 }
 bootstrap();

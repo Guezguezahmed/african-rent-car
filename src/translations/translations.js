@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-// TUNISIA CAR RENTAL — COMPLETE i18n DICTIONARY (FR & AR)
+// AFRICAN RENT CAR — COMPLETE i18n DICTIONARY (FR & AR)
 // ══════════════════════════════════════════════════════════════════════════════
 
 export const translations = {
@@ -11,6 +11,8 @@ export const translations = {
       destinations: 'Destinations',
       services: 'Services',
       offres: 'Offres spéciales',
+      excursions: 'Circuits & Excursions',
+      chauffeur: 'Transfer',
       guide: 'Guide',
       contact: 'À Propos',
       admin: 'Admin',
@@ -250,18 +252,18 @@ export const translations = {
     // Contact Page
     contact: {
       titleMain: 'À PROPOS DE ',
-      titleGold: 'BEN SALEM RENTAL CAR',
-      subtitle: 'Agence de location de voitures basée en Tunisie — au service de votre mobilité depuis des années.',
-      heroBadge: '📍 Tunisie',
+      titleGold: 'AFRICAN RENT CAR',
+      subtitle: 'Agence de location de voitures et hébergements — au service de votre mobilité.',
+      heroBadge: '📍 Tunisie & Afrique',
       heroTitle: 'Une équipe passionnée à votre service',
-      heroSub: 'Nous mettons tout en œuvre pour rendre votre expérience de location simple, rapide et transparente.',
+      heroSub: 'Nous mettons tout en œuvre pour rendre votre expérience de réservation simple, rapide et transparente.',
       phoneLabel: 'Téléphone',
       emailLabel: 'Email',
       addressLabel: 'Adresse',
       hoursLabel: 'Horaires',
       hoursVal: 'Lun–Sam : 08h–19h',
-      whyTitle: 'Pourquoi choisir Ben Salem Rental Car ?',
-      whySub: 'Votre partenaire de confiance pour tous vos déplacements en Tunisie',
+      whyTitle: 'Pourquoi choisir African Rent Car ?',
+      whySub: 'Votre partenaire de confiance pour tous vos déplacements et séjours',
       mapTitle: 'Notre emplacement',
       formTitle: 'Contactez notre équipe',
       namePlaceholder: 'Votre nom complet *',
@@ -292,7 +294,7 @@ export const translations = {
       emailPlaceholder: 'Votre email',
       subscribeBtn: 'S\'abonner',
       subscribedMsg: '✓ Merci, vous êtes abonné !',
-      copyright: '© Ben Salem Rental Car. Tous droits réservés.',
+      copyright: '© African Rent Car. Tous droits réservés.',
     },
 
     // Auth Modal
@@ -322,6 +324,8 @@ export const translations = {
       destinations: 'الوجهات',
       services: 'الخدمات',
       offres: 'العروض الخاصة',
+      excursions: 'رحلات واستكشاف',
+      chauffeur: 'نقل (Transfer)',
       guide: 'الدليل',
       contact: 'حول الشركة',
       admin: 'الإدارة',
@@ -561,18 +565,18 @@ export const translations = {
     // Contact Page
     contact: {
       titleMain: 'حول شركة ',
-      titleGold: 'بن سالم لكرية السيارات',
-      subtitle: 'وكالة تأجير سيارات ببتونس وبنزرت وبن قردان — في خدمتكم وتسهيل تنقلاتكم منذ سنوات.',
+      titleGold: 'أفريكان رنت كار (African Rent Car)',
+      subtitle: 'وكالة تأجير سيارات وحجز إقامات — في خدمتكم وتسهيل تنقلاتكم.',
       heroBadge: '📍 تونس',
       heroTitle: 'فريق شغوف ومتخصص في خدمتكم',
-      heroSub: 'نسعى جاهدين لجعل تجربة تأجير سيارتك سهلة، سريعة وشفافة.',
+      heroSub: 'نسعى جاهدين لجعل تجربة الحجز والتأجير سهلة، سريعة وشفافة.',
       phoneLabel: 'الهاتف',
       emailLabel: 'البريد الإلكتروني',
       addressLabel: 'العنوان',
       hoursLabel: 'أوقات العمل',
       hoursVal: 'الإثنين – السبت : 08:00 – 19:00',
-      whyTitle: 'لماذا تختار بن سالم لتأجير السيارات؟',
-      whySub: 'شريكك الموثوق لجميع تنقلاتك ورحلاتك في تونس',
+      whyTitle: 'لماذا تختار أفريكان رنت كار (African Rent Car)؟',
+      whySub: 'شريكك الموثوق لجميع تنقلاتك وإقامتك',
       mapTitle: 'موقعنا الجغرافي',
       formTitle: 'تواصل مع فريقنا',
       namePlaceholder: 'الاسم الكامل *',
@@ -603,7 +607,7 @@ export const translations = {
       emailPlaceholder: 'بريدك الإلكتروني',
       subscribeBtn: 'اشتراك',
       subscribedMsg: '✓ شكراً، تم الاشتراك بنجاح!',
-      copyright: '© Ben Salem Rental Car. جميع الحقوق محفوظة.',
+      copyright: '© African Rent Car. جميع الحقوق محفوظة.',
     },
 
     // Auth Modal

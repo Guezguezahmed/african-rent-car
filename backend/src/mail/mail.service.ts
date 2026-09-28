@@ -19,15 +19,19 @@ export class MailService {
         port,
         secure: port === 465,
         auth: { user, pass },
-      });
-      this.logger.log(`SMTP Mailer initialized using ${host || 'smtp.gmail.com'}`);
+        family: 4, // Enforce IPv4 to bypass EHOSTUNREACH IPv6 routing failures on local ISP networks
+        connectionTimeout: 5000,
+        greetingTimeout: 5000,
+        socketTimeout: 7000,
+      } as any);
+      this.logger.log(`SMTP Mailer initialized using ${host || 'smtp.gmail.com'} (IPv4 forced)`);
     }
   }
 
   async sendVerificationEmail(email: string, firstName: string, lastName: string, token: string): Promise<{ previewUrl?: string; verifyLink: string }> {
     const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:5173';
     const verifyLink = `${frontendUrl}/verify-email?token=${token}`;
-    const from = this.configService.get<string>('SMTP_FROM') || '"Tunisia Car Rental" <noreply@tunisiacarrental.tn>';
+    const from = this.configService.get<string>('SMTP_FROM') || '"African Rent Car" <noreply@africanrentcar.tn>';
 
     const htmlContent = `
     <!DOCTYPE html>
@@ -54,12 +58,12 @@ export class MailService {
     <body>
       <div class="container">
         <div class="header">
-          <div class="logo">🚘 TUNISIA CAR RENTAL</div>
+          <div class="logo">🚘 AFRICAN RENT CAR</div>
         </div>
         <div class="content">
           <h1>Bienvenue, ${firstName} ${lastName} ! 👋</h1>
-          <p>Merci d'avoir créé votre compte sur <strong>Tunisia Car Rental</strong>, votre service privilégié de location de voitures en Tunisie.</p>
-          <p>Pour activer votre compte et commencer à réserver des véhicules d'exception en toute sérénité, veuillez confirmer votre adresse e-mail en cliquant sur le bouton ci-dessous :</p>
+          <p>Merci d'avoir créé votre compte sur <strong>African Rent Car</strong>, votre service privilégié de location de véhicules et d'hébergements.</p>
+          <p>Pour activer votre compte et commencer à réserver des véhicules et séjours en toute sérénité, veuillez confirmer votre adresse e-mail en cliquant sur le bouton ci-dessous :</p>
           
           <div class="btn-wrapper">
             <a href="${verifyLink}" target="_blank" class="btn">Confirmer mon adresse e-mail</a>
@@ -73,7 +77,7 @@ export class MailService {
           </div>
         </div>
         <div class="footer">
-          &copy; ${new Date().getFullYear()} Tunisia Car Rental. Tous droits réservés.
+          &copy; ${new Date().getFullYear()} African Rent Car. Tous droits réservés.
         </div>
       </div>
     </body>
@@ -91,32 +95,52 @@ export class MailService {
           port: 587,
           secure: false,
           auth: { user: testAccount.user, pass: testAccount.pass },
-        });
+          family: 4,
+          connectionTimeout: 5000,
+          greetingTimeout: 5000,
+          socketTimeout: 7000,
+        } as any);
       } catch (e) {
         activeTransporter = nodemailer.createTransport({ jsonTransport: true });
       }
     }
 
     try {
-      const info = await activeTransporter.sendMail({
+      const emailPromise = activeTransporter.sendMail({
         from,
         to: email,
-        subject: '🔐 Confirmez votre adresse e-mail — Tunisia Car Rental',
+        subject: '🔐 Confirmez votre adresse e-mail — African Rent Car',
         html: htmlContent,
       });
 
-      const etherealUrl = nodemailer.getTestMessageUrl(info);
-      if (etherealUrl) {
-        previewUrl = etherealUrl.toString();
-      }
+      // Wait at most 4 seconds so the HTTP response is instantaneous and never times out frontend Axios
+      const info: any = await Promise.race([
+        emailPromise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('SMTP send timeout')), 4000)),
+      ]).catch((err) => {
+        this.logger.warn(`Email send for ${email} took longer than 4s or failed (${err.message}). Logging verify link directly.`);
+        return null;
+      });
 
-      this.logger.log(`================================================================`);
-      this.logger.log(`📧 EMAIL VERIFICATION SENT TO: ${email}`);
-      this.logger.log(`🔗 VERIFY LINK: ${verifyLink}`);
-      if (previewUrl) {
-        this.logger.log(`👁️ ETHEREAL LIVE EMAIL PREVIEW: ${previewUrl}`);
+      if (info) {
+        const etherealUrl = nodemailer.getTestMessageUrl(info);
+        if (etherealUrl) {
+          previewUrl = etherealUrl.toString();
+        }
+
+        this.logger.log(`================================================================`);
+        this.logger.log(`📧 EMAIL VERIFICATION SENT TO: ${email}`);
+        this.logger.log(`🔗 VERIFY LINK: ${verifyLink}`);
+        if (previewUrl) {
+          this.logger.log(`👁️ ETHEREAL LIVE EMAIL PREVIEW: ${previewUrl}`);
+        }
+        this.logger.log(`================================================================`);
+      } else {
+        this.logger.log(`================================================================`);
+        this.logger.log(`📧 EMAIL VERIFICATION DISPATCHED TO: ${email}`);
+        this.logger.log(`🔗 VERIFY LINK: ${verifyLink}`);
+        this.logger.log(`================================================================`);
       }
-      this.logger.log(`================================================================`);
     } catch (err) {
       this.logger.error(`Failed to send email to ${email}:`, err);
     }
@@ -132,7 +156,7 @@ export class MailService {
     requiredDepositPct: number,
     requiredDepositAmount: number
   ): Promise<void> {
-    const from = this.configService.get<string>('SMTP_FROM') || '"Tunisia Car Rental" <noreply@tunisiacarrental.tn>';
+    const from = this.configService.get<string>('SMTP_FROM') || '"African Rent Car" <noreply@africanrentcar.tn>';
     const htmlContent = `
     <!DOCTYPE html>
     <html lang="fr">
@@ -149,13 +173,13 @@ export class MailService {
     </head>
     <body>
       <div class="container">
-        <div class="header">🚘 TUNISIA CAR RENTAL</div>
+        <div class="header">🚘 AFRICAN RENT CAR</div>
         <h2>Bonne nouvelle, ${firstName} ! 🎉</h2>
         <p>Votre réservation pour le véhicule <strong>${carName}</strong> a été <strong>approuvée par notre équipe</strong>.</p>
         
         <div class="box">
           <div style="font-size: 13px; color: #a1a1aa;">Code de Réservation</div>
-          <div class="code">#TCR-${reservationCode.slice(-6).toUpperCase()}</div>
+          <div class="code">#ARC-${reservationCode.slice(-6).toUpperCase()}</div>
         </div>
 
         <p>Pour valider définitivement votre réservation, veuillez vous présenter dans l'une de nos agences muni(e) de votre code de réservation et verser l'acompte requis :</p>
@@ -165,7 +189,7 @@ export class MailService {
           <li>Montant à verser en agence : <span class="highlight">${requiredDepositAmount} TND</span></li>
         </ul>
 
-        <p style="font-size: 13px; color: #9ca3af; margin-top: 24px;">À bientôt,<br>L'équipe Tunisia Car Rental</p>
+        <p style="font-size: 13px; color: #9ca3af; margin-top: 24px;">À bientôt,<br>L'équipe African Rent Car</p>
       </div>
     </body>
     </html>

@@ -48,6 +48,24 @@ export class User {
 
   @Prop()
   emailVerificationExpires?: Date;
+
+  @Prop({
+    type: [
+      {
+        id: { type: String, required: true },
+        type: { type: String, enum: ['car', 'apartment', 'excursion'], required: true },
+        item: { type: Object, default: {} },
+        savedAt: { type: String, default: () => new Date().toISOString() },
+      },
+    ],
+    default: [],
+  })
+  wishlist: Array<{
+    id: string;
+    type: 'car' | 'apartment' | 'excursion';
+    item: Record<string, any>;
+    savedAt: string;
+  }>;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

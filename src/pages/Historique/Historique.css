@@ -10,7 +10,7 @@
 
 /* ── Hero header ─────────────────────────────────────── */
 .hist-hero {
-  background: linear-gradient(135deg, var(--black-2) 0%, #0d0c0a 100%);
+  background: linear-gradient(135deg, var(--black-2) 0%, var(--black-3) 100%);
   border-bottom: 1px solid var(--black-5);
   padding: 48px 0 36px;
 }
@@ -82,7 +82,7 @@
 .hist-kpi--gold::before { background: var(--gold-pale); }
 .hist-kpi--green::before { background: rgba(34,197,94,0.05); }
 .hist-kpi--red::before   { background: rgba(239,68,68,0.05); }
-.hist-kpi--blue::before  { background: rgba(99,179,237,0.05); }
+.hist-kpi--blue::before  { background: var(--blue-pale, rgba(44,62,86,0.08)); }
 
 .hist-kpi__icon {
   font-size: 22px;
@@ -102,7 +102,7 @@
 .hist-kpi--gold .hist-kpi__value  { color: var(--gold); }
 .hist-kpi--green .hist-kpi__value { color: var(--success); }
 .hist-kpi--red .hist-kpi__value   { color: var(--danger); }
-.hist-kpi--blue .hist-kpi__value  { color: #63b3ed; }
+.hist-kpi--blue .hist-kpi__value  { color: var(--blue, #2C3E56); }
 
 .hist-kpi__label {
   font-size: 11px;
@@ -179,7 +179,7 @@
 
 .hist-card--pending  { border-left: 3px solid var(--warning); }
 .hist-card--confirmed { border-left: 3px solid var(--success); }
-.hist-card--completed { border-left: 3px solid #63b3ed; }
+.hist-card--completed { border-left: 3px solid var(--blue, #2C3E56); }
 .hist-card--cancelled { border-left: 3px solid #6b7280; opacity: 0.7; }
 
 .hist-card__header {
@@ -260,7 +260,7 @@
 
 .hist-badge--pending   { background: rgba(245,158,11,0.15); color: var(--warning); }
 .hist-badge--confirmed { background: rgba(34,197,94,0.15);  color: var(--success); }
-.hist-badge--completed { background: rgba(99,179,237,0.12); color: #63b3ed; }
+.hist-badge--completed { background: var(--blue-pale, rgba(44,62,86,0.08)); color: var(--blue, #2C3E56); }
 .hist-badge--cancelled { background: rgba(107,114,128,0.15); color: #9ca3af; }
 
 /* ── Card body: billing breakdown ───────────────────── */
@@ -424,7 +424,7 @@
   padding: 12px 28px;
   border-radius: 8px;
   background: var(--gold);
-  color: #000;
+  color: var(--pure-white, #ffffff);
   font-weight: 700;
   font-size: 14px;
   text-decoration: none;

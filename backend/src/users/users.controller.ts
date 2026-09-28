@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Put, Delete, Param,
+  Controller, Get, Put, Post, Delete, Param,
   Body, UseGuards,
 } from '@nestjs/common';
 import {
@@ -31,6 +31,68 @@ export class UsersController {
   @ApiResponse({ status: 403, description: 'Forbidden — admin role required' })
   findAll() {
     return this.usersService.findAll();
+  }
+
+  /**
+   * Returns current authenticated user's wishlist.
+   */
+  @Get('wishlist')
+  @Get('me/wishlist')
+  @ApiOperation({ summary: 'Get current user wishlist' })
+  @ApiResponse({ status: 200, description: 'User wishlist items array' })
+  getMyWishlist(@CurrentUser('_id') userId: string) {
+    return this.usersService.getWishlist(userId);
+  }
+
+  /**
+   * Bulk syncs current authenticated user's wishlist.
+   */
+  @Put('wishlist')
+  @Put('me/wishlist')
+  @ApiOperation({ summary: 'Sync current user wishlist' })
+  @ApiResponse({ status: 200, description: 'Updated wishlist array' })
+  syncMyWishlist(
+    @CurrentUser('_id') userId: string,
+    @Body('items') items: Array<{ id: string; type: string; item: any; savedAt?: string }>,
+  ) {
+    return this.usersService.syncWishlist(userId, items || []);
+  }
+
+  /**
+   * Adds or toggles an item in current user's wishlist.
+   */
+  @Post('wishlist')
+  @Post('me/wishlist/toggle')
+  @ApiOperation({ summary: 'Add or toggle an item in current user wishlist' })
+  @ApiResponse({ status: 200, description: 'Updated wishlist array' })
+  toggleMyWishlistItem(
+    @CurrentUser('_id') userId: string,
+    @Body() itemData: { id: string; type: string; item: any },
+  ) {
+    return this.usersService.toggleWishlistItem(userId, itemData);
+  }
+
+  /**
+   * Removes an item from current user's wishlist.
+   */
+  @Delete('wishlist/:id')
+  @ApiOperation({ summary: 'Remove an item from current user wishlist' })
+  @ApiResponse({ status: 200, description: 'Updated wishlist array' })
+  removeFromWishlist(
+    @CurrentUser('_id') userId: string,
+    @Param('id') targetId: string,
+  ) {
+    return this.usersService.removeFromWishlist(userId, targetId);
+  }
+
+  /**
+   * Clears the current user's wishlist.
+   */
+  @Delete('wishlist')
+  @ApiOperation({ summary: 'Clear current user wishlist' })
+  @ApiResponse({ status: 200, description: 'Empty wishlist array' })
+  clearWishlist(@CurrentUser('_id') userId: string) {
+    return this.usersService.clearWishlist(userId);
   }
 
   /**

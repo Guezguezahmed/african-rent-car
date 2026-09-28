@@ -15,6 +15,44 @@
 .admin-topbar__title { font-size: 24px; font-weight: 800; color: var(--white); margin: 0 0 4px; }
 .admin-topbar__sub   { font-size: 13px; color: var(--white-50); margin: 0; }
 
+/* ── Main Section Switcher (Cars vs Hébergements) ── */
+.admin-section-switcher {
+  display: inline-flex;
+  background: var(--black-3);
+  border: 1.5px solid var(--black-5);
+  padding: 4px;
+  border-radius: 999px;
+  gap: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.admin-section-btn {
+  border: none;
+  background: transparent;
+  color: var(--white-70);
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: inherit;
+}
+
+.admin-section-btn:hover:not(.admin-section-btn--active) {
+  color: var(--gold);
+  background: var(--black-2);
+}
+
+.admin-section-btn--active {
+  background: var(--gold);
+  color: var(--pure-white) !important;
+  box-shadow: 0 3px 12px rgba(168, 74, 59, 0.3);
+}
+
 /* ── Tab bar ── */
 .admin-tabs-bar {
   display: flex; gap: 2px; padding: 16px 28px 0;
@@ -88,7 +126,7 @@
   background: var(--black-2); border: 1.5px solid var(--black-4); border-radius: 14px;
   padding: 18px; display: flex; align-items: center; gap: 14px; position: relative;
 }
-.dash-performer--best  { border-color: rgba(201,168,76,0.3); }
+.dash-performer--best  { border-color: rgba(168,74,59,0.3); }
 .dash-performer--worst { border-color: rgba(239,68,68,0.2); }
 .dash-performer__badge {
   position: absolute; top: 12px; right: 12px;
@@ -133,7 +171,7 @@
 .admin-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all .2s; border: none; white-space: nowrap; }
 .admin-btn--outline { background: var(--black-3); border: 1.5px solid var(--black-5); color: var(--white-70); }
 .admin-btn--outline:hover { border-color: var(--gold); color: var(--gold); }
-.admin-btn--primary { background: var(--gold); color: var(--black); font-weight: 700; }
+.admin-btn--primary { background: var(--gold); color: var(--pure-white, #ffffff); font-weight: 700; }
 .admin-btn--primary:hover { background: var(--gold-light); }
 
 /* ── Table ── */
@@ -376,7 +414,7 @@
 .vm-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; border-top: 1px solid var(--black-4); margin-top: 4px; }
 
 /* Spinner */
-.admin-spinner { width: 16px; height: 16px; border: 2px solid rgba(0,0,0,0.2); border-top-color: var(--black); border-radius: 50%; animation: spin .65s linear infinite; display: inline-block; }
+.admin-spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: var(--pure-white, #ffffff); border-radius: 50%; animation: spin .65s linear infinite; display: inline-block; }
 @keyframes spin { to{transform:rotate(360deg)} }
 
 /* ── Responsive ── */
@@ -587,7 +625,7 @@
 }
 .parc-col--drag-over {
   border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(212,160,23,.18);
+  box-shadow: 0 0 0 3px rgba(168,74,59,.18);
 }
 .parc-col--unassign-drop {
   position: fixed;
@@ -644,9 +682,9 @@
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 20px;
-  background: rgba(212,160,23,.15);
+  background: rgba(168,74,59,.12);
   color: var(--gold);
-  border: 1px solid rgba(212,160,23,.3);
+  border: 1px solid rgba(168,74,59,.3);
 }
 
 /* ── Column body (unassigned) ── */
@@ -689,10 +727,10 @@
   user-select: none;
 }
 .parc-vehicle-card:hover {
-  background: rgba(255,255,255,.06);
-  border-color: var(--gold-30, rgba(212,160,23,.35));
+  background: var(--black-2);
+  border-color: rgba(168,74,59,.35);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0,0,0,.3);
+  box-shadow: 0 4px 12px rgba(44,62,86,.08);
 }
 .parc-vehicle-card:active { cursor: grabbing; transform: scale(.98); }
 .parc-vehicle-card--assigned { border-color: rgba(22,163,74,.25); }

@@ -10,6 +10,9 @@ import { UploadModule } from './upload/upload.module';
 import { HoldsModule } from './holds/holds.module';
 import { ParcsModule } from './parcs/parcs.module';
 import { MailModule } from './mail/mail.module';
+import { ApartmentsModule } from './apartments/apartments.module';
+import { ExcursionsModule } from './excursions/excursions.module';
+import { ChauffeurRoutesModule } from './chauffeur-routes/chauffeur-routes.module';
 
 @Module({
   imports: [
@@ -38,6 +41,9 @@ import { MailModule } from './mail/mail.module';
     HoldsModule,
     ParcsModule,
     MailModule,
+    ApartmentsModule,
+    ExcursionsModule,
+    ChauffeurRoutesModule,
   ],
 })
 export class AppModule {}

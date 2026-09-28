@@ -54,7 +54,7 @@
   width: 42px;
   height: 42px;
   border: 3px solid rgba(255, 255, 255, 0.15);
-  border-top-color: #fbbf24;
+  border-top-color: var(--gold, #A84A3B);
   border-radius: 50%;
   animation: car3dSpin 0.9s linear infinite;
 }
@@ -79,7 +79,7 @@
 
 .car-3d-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  background: linear-gradient(90deg, #8a372a, #A84A3B);
   transition: width 0.25s ease;
 }
 
@@ -89,14 +89,14 @@
   top: 16px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(15, 23, 42, 0.75);
+  background: rgba(44, 62, 86, 0.85);
   backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #f3f4f6;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
   padding: 8px 16px;
   border-radius: 999px;
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -106,7 +106,7 @@
 }
 
 .car-3d-hint-icon {
-  color: #fbbf24;
+  color: #ffcfc7;
   font-size: 15px;
 }
 
@@ -129,10 +129,10 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  background: rgba(15, 23, 42, 0.75);
+  background: rgba(44, 62, 86, 0.85);
   backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #e5e7eb;
+  color: #ffffff;
   padding: 7px 13px;
   border-radius: 8px;
   font-size: 12.5px;
@@ -142,16 +142,16 @@
 }
 
 .car-3d-btn:hover {
-  background: rgba(30, 41, 59, 0.9);
+  background: rgba(44, 62, 86, 1);
   color: #ffffff;
-  border-color: rgba(251, 191, 36, 0.5);
+  border-color: var(--gold, #A84A3B);
   transform: translateY(-1px);
 }
 
 .car-3d-btn--active {
-  background: rgba(245, 158, 11, 0.2);
-  border-color: #f59e0b;
-  color: #fbbf24;
+  background: var(--gold, #A84A3B);
+  border-color: var(--gold, #A84A3B);
+  color: #ffffff;
 }
 
 @media (max-width: 640px) {

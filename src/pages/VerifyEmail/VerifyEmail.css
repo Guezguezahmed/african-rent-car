@@ -1,5 +1,5 @@
 .ve-page {
-  background: var(--black, #0d0d0f);
+  background: var(--black, #fffff0);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -16,12 +16,12 @@
 .ve-card {
   width: 100%;
   max-width: 520px;
-  background: var(--black-2, #141418);
-  border: 1.5px solid var(--black-4, #27272a);
+  background: var(--black-2, #ffffff);
+  border: 1.5px solid var(--black-4, #ebe6dc);
   border-radius: 20px;
   padding: 44px 36px;
   text-align: center;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 16px 40px rgba(44, 62, 86, 0.08);
 }
 
 .ve-state {
@@ -31,7 +31,7 @@
 }
 
 .ve-spin {
-  color: var(--gold, #d4a017);
+  color: var(--gold, #A84A3B);
   animation: ve-spin-anim 1s linear infinite;
   margin-bottom: 24px;
 }
@@ -63,24 +63,24 @@
 .ve-title {
   font-size: 24px;
   font-weight: 800;
-  color: var(--white, #ffffff);
+  color: var(--white, #191c1f);
   margin: 0 0 12px;
 }
 
 .ve-sub {
   font-size: 15px;
-  color: var(--gold, #d4a017);
-  font-weight: 600;
+  color: var(--gold, #A84A3B);
+  font-weight: 700;
   margin: 0 0 12px;
 }
 
 .ve-sub--error {
-  color: #fca5a5;
+  color: #dc2626;
 }
 
 .ve-desc {
   font-size: 13.5px;
-  color: var(--white-50, #a1a1aa);
+  color: var(--white-50, #727d88);
   line-height: 1.6;
   margin: 0 0 32px;
 }
@@ -110,22 +110,23 @@
 }
 
 .ve-btn--primary {
-  background: var(--gold, #d4a017);
-  color: var(--black, #0d0d0f);
+  background: var(--gold, #A84A3B);
+  color: var(--pure-white, #ffffff);
   border: none;
 }
 
 .ve-btn--primary:hover {
-  background: #e5b228;
+  background: var(--gold-dark, #8a372a);
 }
 
 .ve-btn--secondary {
-  background: var(--black-3, #1e1e24);
-  color: var(--white-70, #e5e7eb);
-  border: 1px solid var(--black-5, #33333d);
+  background: var(--black-3, #f8f7ee);
+  color: var(--white-70, #4a525a);
+  border: 1.5px solid var(--black-5, #dad3c5);
 }
 
 .ve-btn--secondary:hover {
-  background: var(--black-4, #27272a);
-  color: var(--white, #ffffff);
+  background: var(--black-2, #ffffff);
+  color: var(--gold, #A84A3B);
+  border-color: var(--gold, #A84A3B);
 }

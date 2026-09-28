@@ -1,4 +1,4 @@
-# 🚗 Tunisia Car Rental — Documentation Technique Complete
+# 🚗 African Rent Car — Documentation Technique Complète
 
 ![Node.js](https://img.shields.io/badge/Node.js-v18%2B-green.svg)
 ![NestJS](https://img.shields.io/badge/NestJS-v11-red.svg)
@@ -7,7 +7,7 @@
 ![Vite](https://img.shields.io/badge/Vite-v8-purple.svg)
 ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-> **Tunisia Car Rental** est une plateforme web moderne et full-stack de réservation et de gestion de location de véhicules en Tunisie. La plateforme combine un visualiseur 3D interactif de véhicules côté client et une API REST robuste bâtie sous NestJS et MongoDB.
+> **African Rent Car** est une plateforme web moderne et full-stack de réservation et de gestion de location de véhicules et d'hébergements. La plateforme combine un visualiseur 3D interactif côté client et une API REST robuste bâtie sous NestJS et MongoDB.
 
 ---
 
@@ -29,7 +29,7 @@
 ## 1. Introduction
 
 ### À quoi sert le projet ?
-**Tunisia Car Rental** permet de numériser et de simplifier l'expérience de location de véhicules pour les agences et les clients en Tunisie. La plateforme offre aux utilisateurs la possibilité de consulter le catalogue des voitures (avec modélisation 3D interactive et filtres avancés par parc/agence), de vérifier la disponibilité en temps réel et d'effectuer des réservations sécurisées.
+**African Rent Car** permet de numériser et de simplifier l'expérience de location de véhicules et de réservation d'hébergements. La plateforme offre aux utilisateurs la possibilité de consulter le catalogue (avec modélisation 3D interactive et filtres avancés par parc/agence), de vérifier la disponibilité en temps réel et d'effectuer des réservations sécurisées.
 
 ### Problèmes résolus
 - **Visualisation réaliste** : Grâce au composant `@google/model-viewer`, les clients peuvent inspecter les véhicules sous tous les angles en 3D avant de réserver.
@@ -319,4 +319,4 @@ Les contributions sont les bienvenues ! Pour contribuer au projet :
 Ce projet est sous licence **MIT**. Voir le fichier [LICENSE](LICENSE) pour plus de détails.
 
 ---
-*Documentation générée pour le projet **Tunisia Car Rental**.*
+*Documentation générée pour le projet **African Rent Car**.*

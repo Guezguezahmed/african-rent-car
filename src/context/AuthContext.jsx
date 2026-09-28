@@ -11,17 +11,67 @@ export function AuthProvider({ children }) {
   const [pendingBooking, setPendingBooking] = useState(null)
 
   useEffect(() => {
-    const stored = authService.getCurrentUser()
-    if (!stored) {
+    // 1. Detect OAuth redirect query parameters in URL
+    const params = new URLSearchParams(window.location.search)
+    const urlToken = params.get('token')
+    const urlUserStr = params.get('user')
+    const oauthError = params.get('oauth_error')
+
+    if (oauthError) {
+      console.error('OAuth error from provider:', oauthError)
+      alert(`🔑 Erreur d'authentification :\n${decodeURIComponent(oauthError)}`)
+      window.history.replaceState({}, document.title, window.location.pathname)
+    }
+
+    let initialUser = null
+
+    // If OAuth token returned in URL and not on /verify-email page
+    if (urlToken && !window.location.pathname.startsWith('/verify-email')) {
+      localStorage.setItem('tcr_token', urlToken)
+      if (urlUserStr) {
+        try {
+          initialUser = JSON.parse(decodeURIComponent(urlUserStr))
+          localStorage.setItem('tcr_user', JSON.stringify(initialUser))
+        } catch {
+          try {
+            initialUser = JSON.parse(urlUserStr)
+            localStorage.setItem('tcr_user', JSON.stringify(initialUser))
+          } catch (e) {
+            console.error('Could not parse user from URL parameter:', e)
+          }
+        }
+      }
+      // Clean query string from browser URL bar without reloading
+      window.history.replaceState({}, document.title, window.location.pathname)
+    } else {
+      initialUser = authService.getCurrentUser()
+    }
+
+    if (initialUser) {
+      setUser(initialUser)
+    }
+
+    const currentToken = localStorage.getItem('tcr_token')
+    if (!currentToken) {
+      setUser(null)
       setLoading(false)
       return
     }
-    setUser(stored)
+
+    // Validate/refresh session with backend in the background
     authService.getMe()
-      .then(freshUser => setUser(freshUser))
-      .catch(() => {
-        authService.logout()
-        setUser(null)
+      .then(freshUser => {
+        if (freshUser) {
+          setUser(freshUser)
+          localStorage.setItem('tcr_user', JSON.stringify(freshUser))
+        }
+      })
+      .catch((err) => {
+        // ONLY log out if backend returns 401 Unauthorized
+        if (err?.response?.status === 401) {
+          authService.logout()
+          setUser(null)
+        }
       })
       .finally(() => setLoading(false))
   }, [])

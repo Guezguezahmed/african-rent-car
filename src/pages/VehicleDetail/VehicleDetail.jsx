@@ -5,11 +5,11 @@ import { vehiclesService, reservationsService, holdsService, parcsService } from
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../context/LanguageContext'
 import { useCurrency } from '../../context/CurrencyContext'
-import AdminStrip from '../../components/AdminStrip/AdminStrip'
-import Navbar from '../../components/Navbar/Navbar'
-import Footer from '../../components/Footer/Footer'
+import { Header } from '../../components/HomeModern/Header'
+import { Footer } from '../../components/HomeModern/Footer'
 import Car3DViewer from '../../components/Car3DViewer/Car3DViewer'
 import ParcSelect from '../../components/ParcSelect/ParcSelect'
+import { useWishlist } from '../../context/WishlistContext'
 import './VehicleDetail.css'
 
 const TVA_RATE = 0.19
@@ -36,7 +36,8 @@ export default function VehicleDetail() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [activeThumb, setActiveThumb] = useState(0)
-  const [liked, setLiked] = useState(false)
+  const { isFavorite, toggleFavorite } = useWishlist()
+  const isLiked = isFavorite(car?._id || car?.id || id)
   const [mediaMode, setMediaMode] = useState('photo')
   const [paymentOption, setPaymentOption] = useState(2)
   const [showDetail, setShowDetail] = useState(true)
@@ -211,8 +212,7 @@ export default function VehicleDetail() {
 
   return (
     <div className="vd-page">
-      <AdminStrip />
-      <Navbar />
+      <Header />
       <div className="vd-topbar">
         <div className="container">
           <Link to="/voitures" className="vd-back"><FiChevronLeft size={16} /> Retour aux résultats</Link>
@@ -227,8 +227,12 @@ export default function VehicleDetail() {
               <h1 className="vd-title">{car.name}</h1>
               <span className="vd-category">{car.category}</span>
             </div>
-            <button className="vd-heart" onClick={() => setLiked(!liked)}>
-              <FiHeart size={20} fill={liked ? '#ef4444' : 'none'} color={liked ? '#ef4444' : '#6b7280'} />
+            <button 
+              className="vd-heart" 
+              onClick={() => car && toggleFavorite(car, 'car')}
+              title={isLiked ? "Retirer des favoris" : "Ajouter aux favoris"}
+            >
+              <FiHeart size={20} fill={isLiked ? '#ef4444' : 'none'} color={isLiked ? '#ef4444' : '#6b7280'} />
             </button>
           </div>
 
@@ -439,8 +443,8 @@ export default function VehicleDetail() {
                   display: 'flex', alignItems: 'flex-start', gap: 10,
                   cursor: 'pointer', padding: '10px 12px',
                   borderRadius: 8,
-                  background: acceptAlternative ? 'rgba(212,160,23,0.08)' : 'rgba(255,255,255,0.03)',
-                  border: `1px solid ${acceptAlternative ? 'rgba(212,160,23,0.35)' : 'rgba(255,255,255,0.08)'}`,
+                  background: acceptAlternative ? 'rgba(168,74,59,0.08)' : 'var(--black-3, #f8f7ee)',
+                  border: `1px solid ${acceptAlternative ? 'rgba(168,74,59,0.35)' : 'var(--black-5, #dad3c5)'}`,
                   marginBottom: 12, transition: 'all 0.2s',
                 }}
               >
@@ -449,11 +453,11 @@ export default function VehicleDetail() {
                   type="checkbox"
                   checked={acceptAlternative}
                   onChange={e => setAcceptAlternative(e.target.checked)}
-                  style={{ marginTop: 2, accentColor: '#d4a017', width: 15, height: 15, flexShrink: 0, cursor: 'pointer' }}
+                  style={{ marginTop: 2, accentColor: '#A84A3B', width: 15, height: 15, flexShrink: 0, cursor: 'pointer' }}
                 />
-                <span style={{ fontSize: 12.5, color: acceptAlternative ? '#e5e7eb' : '#a1a1aa', lineHeight: 1.5 }}>
+                <span style={{ fontSize: 12.5, color: acceptAlternative ? 'var(--white)' : 'var(--white-70)', lineHeight: 1.5 }}>
                   Si ce véhicule n'est pas disponible, j'accepte qu'on me propose{' '}
-                  <strong style={{ color: acceptAlternative ? '#d4a017' : '#71717a' }}>un véhicule similaire</strong>{' '}de la même catégorie.
+                  <strong style={{ color: acceptAlternative ? '#A84A3B' : 'var(--white-50)' }}>un véhicule similaire</strong>{' '}de la même catégorie.
                 </span>
               </label>
 

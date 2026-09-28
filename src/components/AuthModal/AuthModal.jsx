@@ -8,13 +8,15 @@ import './AuthModal.css'
 // ─── Social OAuth Buttons ─────────────────────────────────────────────────────
 function SocialOAuthButtons({ loading }) {
   const handleGoogleClick = () => {
-    // Redirect browser to NestJS Google OAuth 2.0 Authorization Endpoint
-    window.location.href = 'http://localhost:3000/api/auth/google'
+    // Redirect browser to NestJS Google OAuth 2.0 Authorization Endpoint with return origin
+    const origin = window.location.origin
+    window.location.href = `http://localhost:3000/api/auth/google?redirect=${encodeURIComponent(origin)}`
   }
 
   const handleFacebookClick = () => {
-    // Redirect browser to NestJS Facebook OAuth 2.0 Authorization Endpoint
-    window.location.href = 'http://localhost:3000/api/auth/facebook'
+    // Redirect browser to NestJS Facebook OAuth 2.0 Authorization Endpoint with return origin
+    const origin = window.location.origin
+    window.location.href = `http://localhost:3000/api/auth/facebook?redirect=${encodeURIComponent(origin)}`
   }
 
   return (
@@ -75,7 +77,7 @@ function RegisterPanel({ onSwitch, onSubmit, onOAuth, loading, error }) {
     <div className="am-panel am-panel--form">
       <div className="am-panel__inner">
         <div className="am-logo">
-          <img src="/logo_bensalem.png" alt="Ben Salem Rental Car" style={{ height: 44, objectFit: 'contain' }} />
+          <img src="/logo.png" alt="African Rent Car" style={{ height: 50, objectFit: 'contain' }} />
         </div>
 
         <h2 className="am-title">{t('auth.registerTitle', 'Créer un compte')}</h2>
@@ -164,13 +166,7 @@ function LoginPanel({ onSwitch, onSubmit, onOAuth, loading, error }) {
     <div className="am-panel am-panel--form">
       <div className="am-panel__inner">
         <div className="am-logo">
-          <svg width="22" height="22" viewBox="0 0 34 34" fill="none">
-            <circle cx="17" cy="17" r="17" fill="#f97316"/>
-            <path d="M7 20h20M9 20L11 15c1-2 2.5-3 5-3h6c2.5 0 4 1 5 3l2 5" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
-            <circle cx="12" cy="22" r="2" stroke="white" strokeWidth="1.8"/>
-            <circle cx="22" cy="22" r="2" stroke="white" strokeWidth="1.8"/>
-          </svg>
-          <span>Tunisia Car Rental</span>
+          <img src="/logo.png" alt="African Rent Car" style={{ height: 50, objectFit: 'contain' }} />
         </div>
 
         <h2 className="am-title">{t('auth.loginTitle', 'Connexion')}</h2>
@@ -225,7 +221,7 @@ function ImagePanel({ mode }) {
     <div className="am-panel am-panel--image">
       <img
         src={bgImg}
-        alt="Tunisia Car Rental"
+        alt="African Rent Car"
         className="am-bg-img"
       />
       <div className="am-image-overlay" />
@@ -292,12 +288,12 @@ function VerificationSentPanel({ data, onClose }) {
   return (
     <div className="am-panel am-panel--form">
       <div className="am-panel__inner" style={{ textAlign: 'center', justifyContent: 'center', alignItems: 'center' }}>
-        <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'rgba(212,160,23,0.15)', border: '1.5px solid rgba(212,160,23,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
-          <FiMail size={24} color="#d4a017" />
+        <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'rgba(168,74,59,0.12)', border: '1.5px solid rgba(168,74,59,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+          <FiMail size={24} color="#A84A3B" />
         </div>
         <h2 className="am-title" style={{ fontSize: 20, marginBottom: 6 }}>Vérifiez vos e-mails 📩</h2>
-        <p style={{ fontSize: 12.5, color: '#a1a1aa', lineHeight: 1.5, marginBottom: 14 }}>
-          Un e-mail de confirmation a été envoyé à <strong style={{ color: '#ffffff' }}>{email}</strong>.<br />
+        <p style={{ fontSize: 12.5, color: 'var(--white-70)', lineHeight: 1.5, marginBottom: 14 }}>
+          Un e-mail de confirmation a été envoyé à <strong style={{ color: 'var(--white)' }}>{email}</strong>.<br />
           Cliquez sur le lien dans le mail pour activer votre compte.
         </p>
 
@@ -309,6 +305,22 @@ function VerificationSentPanel({ data, onClose }) {
         {error && (
           <div className="am-error" style={{ marginBottom: 10 }}>
             <span>{error}</span>
+          </div>
+        )}
+
+        {data?.verifyLink && (
+          <div style={{ marginTop: 8, marginBottom: 12, padding: '10px 14px', background: 'rgba(212, 160, 23, 0.08)', border: '1px dashed rgba(212, 160, 23, 0.3)', borderRadius: 8, textAlign: 'center', width: '100%', boxSizing: 'border-box' }}>
+            <p style={{ margin: '0 0 6px 0', fontSize: 11.5, color: '#d4a017', fontWeight: 600 }}>
+              ⚡ Lien direct d'activation :
+            </p>
+            <a
+              href={data.verifyLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ fontSize: 11.5, color: '#f3f4f6', wordBreak: 'break-all', textDecoration: 'underline' }}
+            >
+              Cliquer pour activer le compte directement →
+            </a>
           </div>
         )}
 
@@ -403,7 +415,11 @@ export default function AuthModal() {
       closeAuthModal()
     } catch (err) {
       const msg = err?.response?.data?.message
-      setError(Array.isArray(msg) ? msg[0] : msg || 'Erreur lors de l\'inscription.')
+      if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
+        setError('Le serveur met du temps à répondre. Veuillez vérifier vos emails ou réessayer.')
+      } else {
+        setError(Array.isArray(msg) ? msg[0] : msg || 'Erreur lors de l\'inscription.')
+      }
     } finally { setLoading(false) }
   }
 
@@ -417,7 +433,13 @@ export default function AuthModal() {
       }
     } catch (err) {
       const msg = err?.response?.data?.message
-      setError(Array.isArray(msg) ? msg[0] : msg || 'Email ou mot de passe incorrect.')
+      const errorText = Array.isArray(msg) ? msg[0] : msg || 'Email ou mot de passe incorrect.'
+      if (typeof errorText === 'string' && errorText.toLowerCase().includes('vérifier votre adresse')) {
+        setError(errorText)
+        setVerificationEmail({ email: form.email })
+      } else {
+        setError(errorText)
+      }
     } finally { setLoading(false) }
   }
 

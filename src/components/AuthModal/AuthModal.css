@@ -75,7 +75,7 @@
 .am-link { color: var(--gold); font-weight: 600; text-decoration: underline; }
 
 .am-submit {
-  width: 100%; padding: 10px; background: var(--gold); color: var(--black);
+  width: 100%; padding: 10px; background: var(--gold); color: var(--pure-white, #ffffff);
   border: none; border-radius: 8px; font-size: 13.5px; font-weight: 800;
   cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center;
   min-height: 40px; margin-top: 4px; letter-spacing: 0.3px; transition: background .15s, transform .1s;
@@ -84,7 +84,7 @@
 .am-submit:active:not(:disabled) { transform: scale(0.98); }
 .am-submit:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.am-spinner { width: 18px; height: 18px; border: 2px solid rgba(0,0,0,0.2); border-top-color: var(--black); border-radius: 50%; animation: am-spin .65s linear infinite; display: inline-block; }
+.am-spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: var(--pure-white, #ffffff); border-radius: 50%; animation: am-spin .65s linear infinite; display: inline-block; }
 @keyframes am-spin { to { transform: rotate(360deg) } }
 
 .am-divider { display: flex; align-items: center; gap: 10px; margin: 8px 0 6px; font-size: 10.5px; font-weight: 700; color: var(--white-30); letter-spacing: 0.5px; }

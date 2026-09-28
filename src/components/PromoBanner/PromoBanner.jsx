@@ -24,7 +24,7 @@ export default function PromoBanner() {
           <div className="promo__right">
             <img
               src="/promo_car.png"
-              alt="Ben Salem Rental Car Promo"
+              alt="African Rent Car Promo"
               className="promo__img"
             />
           </div>

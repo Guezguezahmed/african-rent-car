@@ -70,8 +70,8 @@ export class AuthController {
    */
   @Get('google')
   @ApiOperation({ summary: 'Redirect to Google OAuth 2.0 Consent Screen' })
-  googleAuth(@Res() res: Response) {
-    const url = this.authService.getGoogleAuthUrl();
+  googleAuth(@Query('redirect') redirect: string, @Res() res: Response) {
+    const url = this.authService.getGoogleAuthUrl(redirect);
     return res.redirect(url);
   }
 
@@ -80,8 +80,12 @@ export class AuthController {
    */
   @Get('google/callback')
   @ApiOperation({ summary: 'Google OAuth 2.0 Callback' })
-  async googleAuthCallback(@Query('code') code: string, @Res() res: Response) {
-    const redirectUrl = await this.authService.handleGoogleCallback(code);
+  async googleAuthCallback(
+    @Query('code') code: string,
+    @Query('state') state: string,
+    @Res() res: Response,
+  ) {
+    const redirectUrl = await this.authService.handleGoogleCallback(code, state);
     return res.redirect(redirectUrl);
   }
 
@@ -92,8 +96,8 @@ export class AuthController {
    */
   @Get('facebook')
   @ApiOperation({ summary: 'Redirect to Facebook OAuth 2.0 Consent Screen' })
-  facebookAuth(@Res() res: Response) {
-    const url = this.authService.getFacebookAuthUrl();
+  facebookAuth(@Query('redirect') redirect: string, @Res() res: Response) {
+    const url = this.authService.getFacebookAuthUrl(redirect);
     return res.redirect(url);
   }
 
@@ -102,8 +106,12 @@ export class AuthController {
    */
   @Get('facebook/callback')
   @ApiOperation({ summary: 'Facebook OAuth 2.0 Callback' })
-  async facebookAuthCallback(@Query('code') code: string, @Res() res: Response) {
-    const redirectUrl = await this.authService.handleFacebookCallback(code);
+  async facebookAuthCallback(
+    @Query('code') code: string,
+    @Query('state') state: string,
+    @Res() res: Response,
+  ) {
+    const redirectUrl = await this.authService.handleFacebookCallback(code, state);
     return res.redirect(redirectUrl);
   }
 

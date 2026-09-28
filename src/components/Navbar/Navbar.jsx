@@ -17,10 +17,13 @@ export default function Navbar() {
   const isAdmin = user?.role === 'admin'
 
   const navLinks = [
-    { key: 'accueil',     href: '/',             label: t('nav.accueil', 'Accueil') },
-    { key: 'voitures',    href: '/voitures',     label: t('nav.voitures', 'Voitures') },
-    { key: 'guide',       href: '/guide',        label: t('nav.guide', 'Guide') },
-    { key: 'contact',     href: '/contact',      label: t('nav.contact', 'À Propos') },
+    { key: 'accueil',      href: '/',              label: t('nav.accueil', 'Accueil') },
+    { key: 'voitures',     href: '/voitures',      label: t('nav.voitures', 'Voitures') },
+    { key: 'appartements', href: '/appartements',  label: t('nav.appartements', 'Hébergements') },
+    { key: 'excursions',   href: '/excursions',    label: t('nav.excursions', 'Excursions') },
+    { key: 'chauffeur',    href: '/transfer',      label: t('nav.chauffeur', 'Transfer') },
+    { key: 'guide',        href: '/guide',         label: t('nav.guide', 'Guide') },
+    { key: 'contact',      href: '/contact',       label: t('nav.contact', 'À Propos') },
   ]
 
   // Close language dropdown on outside click
@@ -43,8 +46,8 @@ export default function Navbar() {
     <header className="navbar">
       <div className="navbar__inner container">
         {/* Logo */}
-        <Link to="/" className="navbar__logo">
-          <img src="/logo_bensalem.png" alt="Ben Salem Rental Car" className="navbar__logo-img" />
+        <Link to="/" className="navbar__logo" title="African Rent Car">
+          <img src="/logo.png" alt="African Rent Car" className="navbar__logo-img" />
         </Link>
 
         {/* Desktop Navigation Links */}
@@ -89,10 +92,10 @@ export default function Navbar() {
                   position: 'absolute',
                   top: 'calc(100% + 6px)',
                   right: 0,
-                  background: '#18181c',
-                  border: '1px solid rgba(212, 160, 23, 0.3)',
-                  borderRadius: 8,
-                  boxShadow: '0 8px 24px rgba(0,0,0,0.6)',
+                  background: '#ffffff',
+                  border: '1px solid #dad3c5',
+                  borderRadius: 10,
+                  boxShadow: '0 8px 24px rgba(44,62,86,0.12)',
                   zIndex: 200,
                   overflow: 'hidden',
                   minWidth: 140,
@@ -109,8 +112,9 @@ export default function Navbar() {
                     width: '100%',
                     padding: '9px 14px',
                     border: 'none',
-                    background: lang === 'fr' ? 'rgba(212,160,23,0.15)' : 'transparent',
-                    color: '#ffffff',
+                    background: lang === 'fr' ? 'rgba(168,74,59,0.1)' : 'transparent',
+                    color: lang === 'fr' ? '#A84A3B' : '#191c1f',
+                    fontWeight: lang === 'fr' ? 700 : 500,
                     fontSize: 13,
                     cursor: 'pointer',
                     fontFamily: 'inherit',
@@ -130,8 +134,9 @@ export default function Navbar() {
                     width: '100%',
                     padding: '9px 14px',
                     border: 'none',
-                    background: lang === 'ar' ? 'rgba(212,160,23,0.15)' : 'transparent',
-                    color: '#ffffff',
+                    background: lang === 'ar' ? 'rgba(168,74,59,0.1)' : 'transparent',
+                    color: lang === 'ar' ? '#A84A3B' : '#191c1f',
+                    fontWeight: lang === 'ar' ? 700 : 500,
                     fontSize: 13,
                     cursor: 'pointer',
                     fontFamily: 'inherit',
@@ -162,7 +167,7 @@ export default function Navbar() {
                 </Link>
               )}
               <span className="navbar__user-name">
-                <FiUser size={15} /> {user.firstName}
+                <FiUser size={15} /> {user.firstName || user.name || 'Client'}
               </span>
               <button
                 className="navbar__user navbar__user--logout"

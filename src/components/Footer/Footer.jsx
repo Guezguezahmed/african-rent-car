@@ -31,8 +31,8 @@ export default function Footer() {
       <div className="footer__top container">
         {/* Brand column */}
         <div className="footer__col footer__col--brand">
-          <Link to="/" className="footer__logo">
-            <img src="/logo_bensalem.png" alt="Ben Salem Rental Car" style={{ height: 52, objectFit: 'contain' }} />
+          <Link to="/" className="footer__logo" title="African Rent Car">
+            <img src="/logo.png" alt="African Rent Car" style={{ height: 58, objectFit: 'contain' }} />
           </Link>
           <p className="footer__brand-desc">
             {t('footer.brandDesc', 'Votre partenaire de confiance pour la location de voitures en Tunisie.')}
@@ -114,7 +114,7 @@ export default function Footer() {
 
       <div className="footer__bottom">
         <div className="container">
-          <p className="footer__copyright">© {YEAR} Ben Salem Rental Car. {t('footer.copyright', 'Tous droits réservés.')}</p>
+          <p className="footer__copyright">© {YEAR} African Rent Car. {t('footer.copyright', 'Tous droits réservés.')}</p>
         </div>
       </div>
     </footer>

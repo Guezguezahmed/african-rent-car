@@ -120,6 +120,107 @@ const Vehicle = mongoose.model('Vehicle', VehicleSchema);
 const Reservation = mongoose.model('Reservation', ReservationSchema);
 const Hold = mongoose.model('Hold', HoldSchema);
 
+const ApartmentSchema = new mongoose.Schema({
+  title: { type: String, required: true },
+  description: String,
+  type: { type: String, default: 'Appartement' },
+  city: { type: String, required: true },
+  address: { type: String, required: true },
+  pricePerNight: { type: Number, required: true },
+  cleaningFee: { type: Number, default: 0 },
+  depositAmount: { type: Number, default: 200 },
+  bedrooms: { type: Number, required: true },
+  bathrooms: { type: Number, required: true },
+  bedsCount: { type: Number, required: true },
+  maxGuests: { type: Number, required: true },
+  surfaceM2: Number,
+  minNights: { type: Number, default: 1 },
+  amenities: {
+    wifi: { type: Boolean, default: true },
+    ac: { type: Boolean, default: true },
+    pool: { type: Boolean, default: false },
+    seaView: { type: Boolean, default: false },
+    parking: { type: Boolean, default: true },
+    kitchen: { type: Boolean, default: true },
+    tv: { type: Boolean, default: true },
+    washingMachine: { type: Boolean, default: false },
+    terrace: { type: Boolean, default: false },
+    heating: { type: Boolean, default: true },
+    elevator: { type: Boolean, default: false },
+    petFriendly: { type: Boolean, default: false },
+  },
+  images: [String],
+  isActive: { type: Boolean, default: true },
+  featured: { type: Boolean, default: false },
+  unavailableDates: [Date],
+}, { timestamps: true });
+
+const ApartmentReservationSchema = new mongoose.Schema({
+  apartment: { type: mongoose.Schema.Types.ObjectId, ref: 'Apartment', required: true },
+  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  checkInDate: { type: Date, required: true },
+  checkOutDate: { type: Date, required: true },
+  totalNights: { type: Number, required: true },
+  adults: { type: Number, required: true },
+  children: { type: Number, default: 0 },
+  pricePerNight: { type: Number, required: true },
+  subtotalHT: { type: Number, required: true },
+  tva: { type: Number, required: true },
+  cleaningFee: { type: Number, default: 0 },
+  totalTTC: { type: Number, required: true },
+  depositAmount: { type: Number, default: 200 },
+  status: { type: String, default: 'recu' },
+  paymentStatus: { type: String, default: 'pending' },
+  specialRequests: String,
+  cancelReason: String,
+}, { timestamps: true });
+
+const ExcursionSchema = new mongoose.Schema({
+  title: { type: String, required: true },
+  description: String,
+  category: { type: String, default: 'Sahara & Désert' },
+  departureCity: { type: String, required: true },
+  destination: { type: String, required: true },
+  duration: { type: String, required: true },
+  pricePerAdult: { type: Number, required: true },
+  pricePerChild: { type: Number, default: 0 },
+  maxGroupSize: { type: Number, default: 15 },
+  minGroupSize: { type: Number, default: 2 },
+  included: [String],
+  excluded: [String],
+  itinerary: [{
+    dayOrTime: String,
+    title: String,
+    description: String,
+  }],
+  images: [String],
+  availableDays: [String],
+  isActive: { type: Boolean, default: true },
+  featured: { type: Boolean, default: false },
+}, { timestamps: true });
+
+const ExcursionReservationSchema = new mongoose.Schema({
+  excursion: { type: mongoose.Schema.Types.ObjectId, ref: 'Excursion', required: true },
+  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  date: { type: Date, required: true },
+  adults: { type: Number, required: true },
+  children: { type: Number, default: 0 },
+  totalParticipants: { type: Number, required: true },
+  pricePerAdult: { type: Number, required: true },
+  pricePerChild: { type: Number, default: 0 },
+  totalPrice: { type: Number, required: true },
+  pickupLocation: String,
+  status: { type: String, default: 'recu' },
+  paymentStatus: { type: String, default: 'pending' },
+  specialRequests: String,
+  cancelReason: String,
+}, { timestamps: true });
+
+const Apartment = mongoose.model('Apartment', ApartmentSchema);
+const ApartmentReservation = mongoose.model('ApartmentReservation', ApartmentReservationSchema);
+const Excursion = mongoose.model('Excursion', ExcursionSchema);
+const ExcursionReservation = mongoose.model('ExcursionReservation', ExcursionReservationSchema);
+
 // Helper for dates
 function addDays(date: Date, days: number): Date {
   const result = new Date(date);
@@ -140,6 +241,10 @@ async function seed() {
   await Vehicle.deleteMany({});
   await Reservation.deleteMany({});
   await Hold.deleteMany({});
+  await Apartment.deleteMany({});
+  await ApartmentReservation.deleteMany({});
+  await Excursion.deleteMany({});
+  await ExcursionReservation.deleteMany({});
 
   // 2. Check / Create Users (ALL PASSWORDS ARE '12345678')
   let createdUsers: any[] = await User.find({}).lean();
@@ -613,6 +718,303 @@ async function seed() {
     await Hold.create(h);
     console.log(`🔒 Created Temporary Hold for Vehicle ID: ${h.vehicle}`);
   }
+
+  // ── 6. Seed Apartments / Vacation Stays ─────────────────────────────────────
+  console.log('\n🏡 Seeding Tunisian Apartments & Vacation Stays...');
+  const apartmentsData = [
+    {
+      title: 'Dar El Medina — Vue Mer & Architecture Andalouse',
+      description: 'Splendide demeure traditionnelle située sur les hauteurs de Sidi Bou Said. Profitez d’un patio arboré, d’un salon voûté aux faïences authentiques et d’un toit-terrasse avec vue imprenable sur le golfe de Tunis.',
+      type: "Maison d'hôtes (Dar)",
+      city: 'Sidi Bou Said',
+      address: 'Rue Habib Thameur, Sidi Bou Said',
+      pricePerNight: 290,
+      cleaningFee: 40,
+      depositAmount: 300,
+      bedrooms: 2,
+      bathrooms: 2,
+      bedsCount: 4,
+      maxGuests: 4,
+      surfaceM2: 145,
+      minNights: 2,
+      amenities: { wifi: true, ac: true, pool: false, seaView: true, parking: true, kitchen: true, tv: true, washingMachine: true, terrace: true, heating: true, elevator: false, petFriendly: false },
+      images: [
+        'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=1200&q=80',
+        'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&q=80',
+        'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1200&q=80',
+      ],
+      featured: true,
+    },
+    {
+      title: 'Villa Blanche — Hammamet Sud & Piscine Privée',
+      description: 'Villa contemporaine d’exception à 300 mètres de la plage. Grand jardin paysager, piscine sans vis-à-vis, 4 suites parentales et cuisine américaine entièrement équipée.',
+      type: 'Villa',
+      city: 'Hammamet',
+      address: 'Zone Hôtelière Jinene Hammamet',
+      pricePerNight: 580,
+      cleaningFee: 70,
+      depositAmount: 600,
+      bedrooms: 4,
+      bathrooms: 4,
+      bedsCount: 6,
+      maxGuests: 8,
+      surfaceM2: 340,
+      minNights: 3,
+      amenities: { wifi: true, ac: true, pool: true, seaView: false, parking: true, kitchen: true, tv: true, washingMachine: true, terrace: true, heating: true, elevator: false, petFriendly: true },
+      images: [
+        'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=1200&q=80',
+        'https://images.unsplash.com/photo-1512915922686-57c11dde9b6b?w=1200&q=80',
+        'https://images.unsplash.com/photo-1613977257363-707ba9348227?w=1200&q=80',
+      ],
+      featured: true,
+    },
+    {
+      title: 'Menzel Djerbien Authentique — Palmeraie de Midoun',
+      description: 'Vivez l’expérience djerbienne sous les coupoles blanchies à la chaux. Menzel traditionnel avec cour centrale, jardin de palmiers, calme absolu et tout le confort moderne.',
+      type: "Maison d'hôtes (Dar)",
+      city: 'Djerba',
+      address: 'Route Touristique Midoun, Djerba',
+      pricePerNight: 230,
+      cleaningFee: 35,
+      depositAmount: 250,
+      bedrooms: 3,
+      bathrooms: 2,
+      bedsCount: 5,
+      maxGuests: 6,
+      surfaceM2: 190,
+      minNights: 2,
+      amenities: { wifi: true, ac: true, pool: true, seaView: false, parking: true, kitchen: true, tv: true, washingMachine: true, terrace: true, heating: true, elevator: false, petFriendly: true },
+      images: [
+        'https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=1200&q=80',
+        'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=1200&q=80',
+      ],
+      featured: false,
+    },
+    {
+      title: 'Penthouse Moderne — Corniche La Marsa',
+      description: 'Appartement de standing au dernier étage offrant une vue panoramique sur la Méditerranée. Proche des meilleurs cafés et restaurants de La Marsa.',
+      type: 'Penthouse',
+      city: 'La Marsa',
+      address: 'Avenue Habib Bourguiba, La Marsa Plage',
+      pricePerNight: 360,
+      cleaningFee: 45,
+      depositAmount: 400,
+      bedrooms: 2,
+      bathrooms: 2,
+      bedsCount: 3,
+      maxGuests: 4,
+      surfaceM2: 130,
+      minNights: 1,
+      amenities: { wifi: true, ac: true, pool: false, seaView: true, parking: true, kitchen: true, tv: true, washingMachine: true, terrace: true, heating: true, elevator: true, petFriendly: false },
+      images: [
+        'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=1200&q=80',
+        'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&q=80',
+      ],
+      featured: true,
+    },
+    {
+      title: 'Dar Zitoune — Palmeraie & Piscine à Tozeur',
+      description: 'Havre de paix aux portes du Sahara. Architecture en briques de Tozeur, patio ombragé par les palmiers et bassin de fraîcheur privé.',
+      type: "Maison d'hôtes (Dar)",
+      city: 'Tozeur',
+      address: 'Oasis Palmeraie, Tozeur',
+      pricePerNight: 195,
+      cleaningFee: 30,
+      depositAmount: 200,
+      bedrooms: 2,
+      bathrooms: 1,
+      bedsCount: 3,
+      maxGuests: 4,
+      surfaceM2: 110,
+      minNights: 1,
+      amenities: { wifi: true, ac: true, pool: true, seaView: false, parking: true, kitchen: true, tv: true, washingMachine: false, terrace: true, heating: true, elevator: false, petFriendly: false },
+      images: [
+        'https://images.unsplash.com/photo-1590490360182-c33d57733427?w=1200&q=80',
+        'https://images.unsplash.com/photo-1584132967334-10e028bd69f7?w=1200&q=80',
+      ],
+      featured: false,
+    }
+  ];
+
+  const createdApartments: any[] = [];
+  for (const apt of apartmentsData) {
+    const created = await Apartment.create(apt);
+    createdApartments.push(created);
+    console.log(`🏡 Created Apartment: ${created.title} (${created.city} - ${created.pricePerNight} TND/nuit)`);
+  }
+
+  // Apartment booking for user Ahmed
+  await ApartmentReservation.create({
+    apartment: createdApartments[0]._id,
+    user: createdUsers[2]._id, // Ahmed
+    checkInDate: addDays(today, 5),
+    checkOutDate: addDays(today, 8),
+    totalNights: 3,
+    adults: 2,
+    children: 1,
+    pricePerNight: createdApartments[0].pricePerNight,
+    subtotalHT: createdApartments[0].pricePerNight * 3,
+    tva: Math.round(createdApartments[0].pricePerNight * 3 * 0.07),
+    cleaningFee: createdApartments[0].cleaningFee,
+    totalTTC: Math.round(createdApartments[0].pricePerNight * 3 * 1.07 + createdApartments[0].cleaningFee),
+    depositAmount: createdApartments[0].depositAmount,
+    status: 'confirmed',
+    paymentStatus: 'paid',
+    specialRequests: 'Arrivée prévue vers 16h.',
+  });
+  console.log(`📅 Created sample Apartment Reservation for Ahmed`);
+
+  // ── 7. Seed Excursions / Field Trips ─────────────────────────────────────────
+  console.log('\n🐪 Seeding Field Trips & Excursions...');
+  const excursionsData = [
+    {
+      title: 'Grand Circuit Sahara : Tozeur, Chott El Djerid & Douz',
+      description: 'Une aventure inoubliable de 2 jours à travers le grand Sud tunisien. Traversée féerique du lac salé, coucher de soleil à dos de dromadaire sur les dunes du Grand Erg Oriental et nuitée magique sous les étoiles.',
+      category: 'Sahara & Désert',
+      departureCity: 'Tunis',
+      destination: 'Tozeur, Douz & Matmata',
+      duration: '2 jours / 1 nuit',
+      pricePerAdult: 350,
+      pricePerChild: 200,
+      maxGroupSize: 16,
+      minGroupSize: 4,
+      included: [
+        'Transport en véhicule 4x4 tout-terrain avec chauffeur expérimenté',
+        'Nuitée en campement saharien de charme avec dîner bédouin',
+        'Balade en dromadaire ou quad dans les dunes au crépuscule',
+        'Visite guidée des oasis de montagne (Chebika & Tamerza)',
+        'Tous les repas et petits déjeuners',
+      ],
+      excluded: ['Boissons supplémentaires', 'Dépenses personnelles et pourboires'],
+      itinerary: [
+        { dayOrTime: 'Jour 1 - Matin', title: 'Départ de Tunis vers Kairouan et Tozeur', description: 'Halte à Kairouan pour admirer la Grande Mosquée, puis traversée panoramique vers le Sud.' },
+        { dayOrTime: 'Jour 1 - Après-midi', title: 'Traversée du Chott El Djerid & Coucher du Soleil', description: 'Arrêt au lac salé avec mirages, arrivée à Douz "la porte du désert" et caravane en dromadaire.' },
+        { dayOrTime: 'Jour 2 - Matin', title: 'Maisons Troglodytes de Matmata', description: 'Visite des célèbres habitations berbères souterraines et décors du film Star Wars.' },
+        { dayOrTime: 'Jour 2 - Après-midi', title: 'Amphithéâtre d’El Jem & Retour', description: 'Visite du colisée romain d’El Jem avant le retour à Tunis en soirée.' },
+      ],
+      images: [
+        'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?w=1200&q=80',
+        'https://images.unsplash.com/photo-1547234935-80c7145ec969?w=1200&q=80',
+      ],
+      availableDays: ['Tous les vendredis et samedis'],
+      featured: true,
+    },
+    {
+      title: 'Trésors Antiques : Carthage, Sidi Bou Said & Médina de Tunis',
+      description: 'Plongez au cœur de plus de 3000 ans d’histoire tunisienne. Des vestiges puniques et thermes d’Antonin de Carthage aux ruelles parfumées au jasmin de Sidi Bou Said, terminez par la vibrante Médina de Tunis classée UNESCO.',
+      category: 'Culture & Histoire',
+      departureCity: 'Tunis',
+      destination: 'Carthage & Sidi Bou Said',
+      duration: '1 jour',
+      pricePerAdult: 120,
+      pricePerChild: 65,
+      maxGroupSize: 20,
+      minGroupSize: 2,
+      included: [
+        'Guide touristique national diplômé en archéologie',
+        'Billets d’entrée pour tous les sites de Carthage et musées',
+        'Déjeuner gastronomique dans un palais restauré de la Médina',
+        'Transport en minibus climatisé avec prise en charge hôtel',
+      ],
+      excluded: ['Dépenses personnelles'],
+      itinerary: [
+        { dayOrTime: '09:00 - 12:00', title: 'Sites Archéologiques de Carthage', description: 'Colline de Byrsa, musée, thermes d’Antonin et ports puniques.' },
+        { dayOrTime: '12:30 - 14:00', title: 'Déjeuner traditionnel tunisien', description: 'Couscous au mérou, tajine et pâtisseries fines au cœur de la Médina.' },
+        { dayOrTime: '14:30 - 17:00', title: 'Flânerie à Sidi Bou Said', description: 'Thé aux pignons au Café des Nattes et vue plongeante sur la baie.' },
+      ],
+      images: [
+        'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=1200&q=80',
+        'https://images.unsplash.com/photo-1569154941061-e231b4725ef1?w=1200&q=80',
+      ],
+      availableDays: ['Tous les jours'],
+      featured: true,
+    },
+    {
+      title: 'Évasion Verte : Randonnée Forêts de Kroumirie & Aïn Draham',
+      description: 'Découvrez la face verte et secrète de la Tunisie. Une journée vivifiante au cœur des chênaies de liège, des cascades d’Aïn Draham et des falaises de corail de Tabarka.',
+      category: 'Randonnée & Nature',
+      departureCity: 'Tunis',
+      destination: 'Tabarka & Aïn Draham',
+      duration: '1 jour',
+      pricePerAdult: 95,
+      pricePerChild: 50,
+      maxGroupSize: 18,
+      minGroupSize: 4,
+      included: [
+        'Encadrement par un guide de moyenne montagne breveté',
+        'Pique-nique campagnard avec produits bio du terroir',
+        'Visite du fort génois et des aiguilles de Tabarka',
+        'Transport aller-retour en autocar grand tourisme',
+      ],
+      excluded: ['Matériel de marche personnel'],
+      itinerary: [
+        { dayOrTime: '07:30', title: 'Départ de Tunis vers le Nord-Ouest', description: 'Traversée de Béja et montée vers les monts de Kroumirie.' },
+        { dayOrTime: '10:00 - 13:30', title: 'Trek en forêt & cascades', description: 'Parcours accessible à tous le long des cours d’eau ombragés.' },
+        { dayOrTime: '14:30 - 16:30', title: 'Escapade maritime à Tabarka', description: 'Arrêt aux aiguilles rocheuses et temps libre sur le port de plaisance.' },
+      ],
+      images: [
+        'https://images.unsplash.com/photo-1448375240586-882707db888b?w=1200&q=80',
+        'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200&q=80',
+      ],
+      availableDays: ['Tous les samedis et dimanches'],
+      featured: false,
+    },
+    {
+      title: 'Croisière Catamaran & Snorkeling aux Îles Kuriat',
+      description: 'Embarquez pour une journée de rêve dans les eaux turquoise de l’archipel des Kuriat. Déjeuner barbecue de poissons à bord, observation des tortues marines et baignade dans des criques cristallines.',
+      category: 'Mer & Bateau',
+      departureCity: 'Sousse',
+      destination: 'Îles Kuriat, Monastir',
+      duration: '1 jour',
+      pricePerAdult: 165,
+      pricePerChild: 90,
+      maxGroupSize: 22,
+      minGroupSize: 6,
+      included: [
+        'Navigation privatisée en grand catamaran à voile',
+        'Déjeuner grillades de la mer + boissons fraîches non alcoolisées',
+        'Masques, tubas et paddles à disposition',
+        'Skipper professionnel et équipage qualifié',
+      ],
+      excluded: ['Boissons alcoolisées'],
+      itinerary: [
+        { dayOrTime: '09:00', title: 'Embarquement à la Marina de Monastir', description: 'Accueil café, briefing de sécurité et hissage des voiles.' },
+        { dayOrTime: '11:00 - 14:00', title: 'Mouillage à Kuriat & Barbecue', description: 'Baignade sur banc de sable blanc et repas préparé par le chef de bord.' },
+        { dayOrTime: '14:30 - 17:00', title: 'Navigation retour & observation marine', description: 'Session snorkeling sur les herbiers de posidonie et retour au port.' },
+      ],
+      images: [
+        'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200&q=80',
+        'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=1200&q=80',
+      ],
+      availableDays: ['Mardi', 'Jeudi', 'Samedi', 'Dimanche'],
+      featured: true,
+    }
+  ];
+
+  const createdExcursions: any[] = [];
+  for (const exc of excursionsData) {
+    const created = await Excursion.create(exc);
+    createdExcursions.push(created);
+    console.log(`🐪 Created Excursion: ${created.title} (${created.departureCity} - ${created.pricePerAdult} TND/pers)`);
+  }
+
+  // Excursion booking for user Ahmed
+  await ExcursionReservation.create({
+    excursion: createdExcursions[0]._id,
+    user: createdUsers[2]._id, // Ahmed
+    date: addDays(today, 12),
+    adults: 2,
+    children: 0,
+    totalParticipants: 2,
+    pricePerAdult: createdExcursions[0].pricePerAdult,
+    pricePerChild: createdExcursions[0].pricePerChild,
+    totalPrice: createdExcursions[0].pricePerAdult * 2,
+    pickupLocation: 'Hôtel Mövenpick Gammarth',
+    specialRequests: 'Chambre double sous tente avec lit bébé si possible.',
+    status: 'confirmed',
+    paymentStatus: 'paid',
+  });
+  console.log(`📅 Created sample Excursion Reservation for Ahmed`);
 
   console.log('\n=============================================================');
   console.log('✅ FULL DATASET SEED COMPLETED SUCCESSFULLY!');
