@@ -994,29 +994,29 @@ function CustomerProfileCard({ user, reservation, allReservations = [], onClose 
 // RESERVATION STATUS MODAL - Complete rewrite with payment management
 // ════════════════════════════════════════════════════════
 function StatusModal({ reservation, allReservations = [], onClose, onSaved }) {
-  if (!reservation) return null
-
   const [activeTab, setActiveTab] = useState('status')  // status | payment | details
   const [showClientProfile, setShowClientProfile] = useState(false)
   
   // Status tab
-  const [status, setStatus] = useState(reservation.status || 'recu')
-  const [cancelReason, setCancelReason] = useState(reservation.cancelReason || '')
-  const [requiredDepositPercentage, setRequiredDepositPercentage] = useState(reservation.requiredDepositPercentage || 30)
+  const [status, setStatus] = useState(reservation?.status || 'recu')
+  const [cancelReason, setCancelReason] = useState(reservation?.cancelReason || '')
+  const [requiredDepositPercentage, setRequiredDepositPercentage] = useState(reservation?.requiredDepositPercentage || 30)
 
   // Payment tab
-  const [amountPaid, setAmountPaid] = useState(reservation.amountPaid || 0)
-  const [paymentStatus, setPaymentStatus] = useState(reservation.paymentStatus || 'pending')
-  const [paymentMethod, setPaymentMethod] = useState(reservation.paymentMethod || '')
-  const [paymentReference, setPaymentReference] = useState(reservation.paymentReference || '')
+  const [amountPaid, setAmountPaid] = useState(reservation?.amountPaid || 0)
+  const [paymentStatus, setPaymentStatus] = useState(reservation?.paymentStatus || 'pending')
+  const [paymentMethod, setPaymentMethod] = useState(reservation?.paymentMethod || '')
+  const [paymentReference, setPaymentReference] = useState(reservation?.paymentReference || '')
 
   // Details tab
-  const [mileageAtPickup, setMileageAtPickup] = useState(reservation.mileageAtPickup ?? '')
-  const [mileageAtDropoff, setMileageAtDropoff] = useState(reservation.mileageAtDropoff ?? '')
-  const [internalNotes, setInternalNotes] = useState(reservation.internalNotes || '')
+  const [mileageAtPickup, setMileageAtPickup] = useState(reservation?.mileageAtPickup ?? '')
+  const [mileageAtDropoff, setMileageAtDropoff] = useState(reservation?.mileageAtDropoff ?? '')
+  const [internalNotes, setInternalNotes] = useState(reservation?.internalNotes || '')
 
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  if (!reservation) return null
 
   const totalTTC = Number(reservation.totalTTC) || 0
   const safeAmountPaid = Number(amountPaid) || 0

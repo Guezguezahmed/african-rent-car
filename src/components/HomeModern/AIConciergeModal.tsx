@@ -24,8 +24,6 @@ interface Message {
 }
 
 export const AIConciergeModal: React.FC<AIConciergeModalProps> = ({ isOpen, onClose }) => {
-  if (!isOpen) return null;
-
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
@@ -40,6 +38,8 @@ export const AIConciergeModal: React.FC<AIConciergeModalProps> = ({ isOpen, onCl
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  if (!isOpen) return null;
 
   const handleSend = async (textToSend?: string) => {
     const query = textToSend || input;

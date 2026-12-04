@@ -30,11 +30,11 @@ export const VehicleQuickViewModal: React.FC<VehicleQuickViewModalProps> = ({
   onClose,
   onBook,
 }) => {
-  if (!vehicle) return null;
-
   const [activeImgIndex, setActiveImgIndex] = useState(0);
   const [is360Mode, setIs360Mode] = useState(false);
   const [rotationAngle, setRotationAngle] = useState(0);
+
+  if (!vehicle) return null;
 
   // All images available for this vehicle
   const allImages = vehicle.gallery && vehicle.gallery.length > 0 ? vehicle.gallery : [vehicle.image];
