@@ -1,127 +1,130 @@
-# 🚗 African Rent Car — Mobilité & Séjours d'Exception en Tunisie
+# African Rent Car — Full-Stack Mobility & Stay Booking Platform
 
-Plateforme premium de location de véhicules, réservation d'hébergements de charme (Dars & Villas privées) et circuits/excursions en Tunisie.
+[![CI](https://github.com/Guezguezahmed/african-rent-car/actions/workflows/ci.yml/badge.svg)](https://github.com/Guezguezahmed/african-rent-car/actions/workflows/ci.yml)
 
----
-
-## 🏗️ Architecture du Projet
-
-Le projet est composé de deux applications distinctes :
-1. **Frontend** : Application React 19 + Vite + Tailwind CSS 4 + Lucide Icons (Port par défaut : `5173`).
-2. **Backend** : API RESTful avec NestJS 11 + MongoDB (Mongoose) + JWT + Passport + Cloudinary (Port par défaut : `3000`, préfixe API : `/api`).
+A full-stack **car rental, private accommodation (Dars & villas), chauffeur routes, and excursion booking platform** built with **React 19, Vite, Tailwind CSS 4, NestJS 11, and MongoDB**.
 
 ---
 
-## 📋 Prérequis
+## Key Features
 
-- **Node.js** : version 18.x ou 20.x+ recommandée (`node -v`)
-- **npm** : version 9.x+ (`npm -v`)
-- **MongoDB** : Serveur MongoDB local en cours d'exécution sur le port `27017` (`mongodb://localhost:27017/tunisia-car-rental`) ou URI MongoDB Atlas.
+- **Vehicle Fleet & Multi-Parc Search:** Filter vehicles by category, transmission, fuel type, seats, driver age, rental parc location, and non-overlapping reservation availability, with 3D model preview (`@google/model-viewer`) and interactive Leaflet maps.
+- **Reservation Engine & Temporary Holds:** Overlapping date/hold conflict detection, automatic 19% VAT (TVA) breakdown, flexible payment splits (`10%` deposit, `50%` half, `100%` full), and booking status workflow (`recu` → `confirmed` / `completed` / `cancelled`).
+- **Multi-Vertical Bookings:** Vehicle rentals, curated apartments/villas, guided excursions, and chauffeur routes.
+- **Authentication & Security:** JWT + Passport authentication, email verification, Google/Facebook OAuth 2.0 support, role-based access control (`admin`, `customer`), and DTO validation (`class-validator`).
+- **Admin Dashboard:** Manage fleet inventory, rental parcs, reservations, accommodations, excursions, chauffeur routes, and users, backed by Cloudinary/Supabase media uploads and Swagger API docs (`/api/docs`).
+- **Multilingual UI:** Built-in French, English, and Arabic localization.
 
 ---
 
-## 🚀 Guide de Démarrage Rapide
+## Tech Stack
 
-### 1️⃣ Étape 1 : Démarrer le Backend (NestJS)
+| Layer | Technologies |
+|---|---|
+| **Frontend** | React 19, Vite 8, Tailwind CSS 4, React Router 7, Axios, Leaflet, `@google/model-viewer`, Lucide Icons |
+| **Backend** | NestJS 11, TypeScript, Mongoose (MongoDB), Passport JWT, Swagger (`@nestjs/swagger`), Nodemailer |
+| **Media Storage** | Cloudinary, Supabase Storage, Multer |
+| **Quality & CI** | Jest (`@nestjs/testing`), Oxlint, GitHub Actions |
 
-Ouvrez un **premier terminal** et exécutez les commandes suivantes :
+---
+
+## Project Structure
+
+```text
+african-rent-car/
+├── .github/workflows/ci.yml   # Frontend lint/build & Backend Jest test/build CI
+├── src/                       # React 19 + Vite frontend
+│   ├── components/            # Reusable UI, map & 3D showcase components
+│   ├── context/               # Auth, wishlist, and i18n providers
+│   ├── pages/                 # Home, SearchResults, VehicleDetail, Apartments, Excursions, Chauffeur, Admin, etc.
+│   ├── services/              # Axios API clients
+│   └── translations/          # FR / EN / AR translation dictionaries
+├── backend/                   # NestJS 11 REST API (/api prefix, Swagger at /api/docs)
+│   ├── src/
+│   │   ├── auth/              # JWT, email verification, OAuth 2.0 + unit tests
+│   │   ├── vehicles/          # Fleet CRUD, availability filtering, multi-parc support
+│   │   ├── reservations/      # Booking workflow, TVA pricing & unit tests
+│   │   ├── holds/             # TTL reservation holds & conflict checks + unit tests
+│   │   ├── parcs/             # Multi-parc fleet locations
+│   │   ├── apartments/        # Villas & Dars management
+│   │   ├── excursions/        # Excursions & circuits
+│   │   ├── chauffeur-routes/  # Chauffeur & route services
+│   │   ├── upload/            # Image & 3D GLB model uploads
+│   │   └── users/             # User profiles & admin actions
+│   └── test/                  # E2E test configuration
+└── README.md
+```
+
+---
+
+## Quick Start
+
+### Prerequisites
+- **Node.js** `>= 18` (`22` recommended)
+- **MongoDB** running locally (`mongodb://localhost:27017/tunisia-car-rental`) or MongoDB Atlas URI
+
+### 1. Backend Setup
 
 ```bash
-# Se déplacer dans le dossier backend
 cd backend
-
-# Installer les dépendances (si ce n'est pas déjà fait)
 npm install
+cp .env.example .env
+# Update MONGODB_URI, JWT_SECRET, and optional Cloudinary/SMTP/OAuth variables in .env
 
-# Vérifier la présence du fichier .env
-# Un fichier .env est déjà configuré dans le dossier backend.
-# Si besoin, créez-le à partir de l'exemple :
-# cp .env.example .env
-
-# (Optionnel mais recommandé au premier lancement) Remplir la base de données avec des véhicules, appartements et excursions :
+# Optional: seed initial demo vehicles, parcs, apartments, excursions, and test accounts
 npm run seed
 
-# Démarrer le serveur NestJS en mode développement (avec rechargement à chaud) :
+# Start NestJS API in watch mode (http://localhost:3000/api, Swagger at /api/docs)
 npm run start:dev
 ```
 
-> 🟢 **Backend actif sur :** [http://localhost:3000](http://localhost:3000)  
-> 🔗 **Point d'entrée de l'API :** `http://localhost:3000/api`  
-> 📖 **Documentation Swagger (si activée) :** [http://localhost:3000/api/docs](http://localhost:3000/api/docs)
-
----
-
-### 2️⃣ Étape 2 : Démarrer le Frontend (React + Vite)
-
-Ouvrez un **deuxième terminal** et exécutez les commandes suivantes :
+### 2. Frontend Setup
 
 ```bash
-# Assurez-vous d'être à la racine du projet
-# Si vous étiez dans le dossier backend :
-cd ..
-
-# Si vous venez d'ouvrir le terminal depuis la racine :
-# cd /Users/ahmedguezguez/.gemini/antigravity-ide/scratch/Tunisia-Car-Rental
-
-# Installer les dépendances du frontend :
+# From the repository root
 npm install
+cp .env.example .env
 
-# Vérifier le fichier .env à la racine (doit contenir) :
-# VITE_API_URL=http://localhost:3000/api
-
-# Lancer le serveur de développement Vite :
+# Start Vite dev server (http://localhost:5173)
 npm run dev
 ```
 
-> 🟢 **Frontend actif sur :** [http://localhost:5173](http://localhost:5173)
+---
+
+## API Overview (`/api`)
+
+Full interactive OpenAPI documentation is served at **`http://localhost:3000/api/docs`** when the backend is running.
+
+| Module | Base Endpoint | Capabilities |
+|---|---|---|
+| **Auth** | `/api/auth` | Register, email verification, JWT login, Google/Facebook OAuth, `/me` |
+| **Vehicles** | `/api/vehicles` | Search with date overlap & driver age filtering, CRUD |
+| **Holds** | `/api/holds` | Temporary slot locking during checkout |
+| **Reservations** | `/api/reservations` | Create bookings, TVA/deposit calculation, admin status management |
+| **Parcs** | `/api/parcs` | Rental branch/parc management |
+| **Apartments** | `/api/apartments` | Private villas & Dars catalog & management |
+| **Excursions** | `/api/excursions` | Guided tours & desert circuits |
+| **Chauffeurs & Routes** | `/api/chauffeurs`, `/api/chauffeur-routes` | Private driver & transfer routes |
+| **Upload** | `/api/upload` | Image & 3D `.glb` asset upload |
 
 ---
 
-## 🌐 Routes Principales de l'Application
+## Testing & Verification
 
-| Page | Route | Description |
-| :--- | :--- | :--- |
-| **Accueil** | [`/`](http://localhost:5173/) | Landing page luxe avec moteur de réservation et showcase |
-| **Voitures** | [`/voitures`](http://localhost:5173/voitures) | Recherche de véhicules avec filtres avancés & bascule vue Liste / Mosaïque |
-| **Hébergements** | [`/appartements`](http://localhost:5173/appartements) | Dars de charme, villas privées avec piscine et appartements |
-| **Excursions** | [`/excursions`](http://localhost:5173/excursions) | Circuits sahariens, sorties en mer, visites culturelles & quad |
-| **Mes Favoris** | [`/favoris`](http://localhost:5173/favoris) | Wishlist unifiée (Voitures, Hébergements, Excursions) |
-| **Mes Réservations** | [`/historique`](http://localhost:5173/historique) | Historique et gestion des réservations du client |
-| **Administration** | [`/admin`](http://localhost:5173/admin) | Tableau de bord gestionnaire (flotte, réservations, utilisateurs) |
-| **Guide Tunisie** | [`/guide`](http://localhost:5173/guide) | Guide interactif des régions, plages et conseils routiers |
-| **Contact** | [`/contact`](http://localhost:5173/contact) | Comptoirs aéroports, agences et formulaire d'assistance VIP |
-
----
-
-## ⚙️ Commandes Utiles
-
-### Frontend (Racine)
 ```bash
-npm run dev      # Lance le serveur local Vite
-npm run build    # Compile le frontend pour la production (dans /dist)
-npm run preview  # Prévisualise le build de production localement
-```
-
-### Backend (`/backend`)
-```bash
+# Backend unit tests & build
 cd backend
-npm run start:dev   # Lance NestJS en mode watch
-npm run build       # Compile NestJS (dans /dist)
-npm run start:prod  # Lance le build de production NestJS
-npm run seed        # Réinitialise et remplit la base MongoDB avec le jeu d'essai
-npm run test        # Lance la suite de tests unitaires Jest
+npm test
+npm run build
+
+# Frontend lint & production build
+cd ..
+npm run lint
+npm run build
 ```
 
 ---
 
-## 🔒 Comptes de Test
+## License
 
-Lors du seed initial (`npm run seed`), les comptes suivants sont automatiquement configurés dans MongoDB :
-
-- **Administrateur :**
-  - Email : `admin@tunisiacarrental.com`
-  - Mot de passe : `12345678`
-- **Client :**
-  - Email : `ahmed@example.com`
-  - Mot de passe : `12345678`
-
+MIT License — see [LICENSE](./LICENSE).
